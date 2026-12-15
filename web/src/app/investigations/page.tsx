@@ -74,17 +74,31 @@ export default function InvestigationsPage() {
   const openCase = async (caseId: string) => {
     setMsg("");
     setErr("");
-    const [detail, briefTxt] = await Promise.all([
-      apiFetch<GovCaseDetail>(`/api/v3/governance/cases/${encodeURIComponent(caseId)}`),
-      apiFetch<string>(`/api/v3/governance/cases/${encodeURIComponent(caseId)}/brief`),
-    ]);
-    setSelected(detail);
-    setBrief(briefTxt);
-    setCopilot(null);
-    setWfState(detail.governance.workflow_state);
-    setOwner(detail.governance.owner_username || user?.username || "");
-    setFinding(detail.governance.verified_finding || "");
-    setNote("");
+    try {
+      const detail = await apiFetch<GovCaseDetail>(
+        `/api/v3/governance/cases/${encodeURIComponent(caseId)}`
+      );
+      let briefTxt = "";
+      try {
+        briefTxt = await apiFetch<string>(
+          `/api/v3/governance/cases/${encodeURIComponent(caseId)}/brief`
+        );
+      } catch (briefErr) {
+        briefTxt =
+          briefErr instanceof ApiError
+            ? `${briefErr.message} (Sign in as Viewer, Analyst, or Manager to view briefs.)`
+            : "Brief unavailable.";
+      }
+      setSelected(detail);
+      setBrief(briefTxt);
+      setCopilot(null);
+      setWfState(detail.governance.workflow_state);
+      setOwner(detail.governance.owner_username || user?.username || "");
+      setFinding(detail.governance.verified_finding || "");
+      setNote("");
+    } catch (ex) {
+      setErr(ex instanceof ApiError ? ex.message : "Failed to load case detail");
+    }
   };
 
   const runCopilot = async () => {
