@@ -107,7 +107,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   const renderNavGroups = (isCollapsed: boolean, onSelect?: () => void) => (
-    <nav aria-label="Main navigation" className="flex-1 space-y-4 overflow-y-auto px-2 py-3">
+    <nav aria-label="Main navigation" className="rg-scroll-dark flex-1 space-y-4 overflow-y-auto px-2 py-3">
       {GROUPS.map((grp) => {
         const groupItems = visibleItems.filter((i) => i.group === grp);
         if (groupItems.length === 0) return null;

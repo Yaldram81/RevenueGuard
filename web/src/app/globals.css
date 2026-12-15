@@ -3,11 +3,93 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    scrollbar-gutter: stable;
+  }
+
   body {
     @apply bg-slate-50 text-slate-900 antialiased selection:bg-teal-100 selection:text-teal-950;
   }
+
   *:focus-visible {
     @apply outline-2 outline-offset-2 outline-teal-700;
+  }
+
+  /* Enterprise custom scrollbars — WebKit / Chromium (Chrome, Edge, Safari) */
+  *::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1; /* slate-300 */
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+    transition: background-color 150ms ease;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: #94a3b8; /* slate-400 */
+  }
+
+  *::-webkit-scrollbar-thumb:active {
+    background-color: #0f766e; /* teal-700 */
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  /* Firefox fallback (scoped so it never overrides WebKit styling in Chromium 121+) */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 transparent;
+    }
+  }
+}
+
+@layer utilities {
+  /* Dark navy sidebar scrollbar */
+  .rg-scroll-dark::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .rg-scroll-dark::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .rg-scroll-dark::-webkit-scrollbar-thumb {
+    background-color: rgba(148, 163, 184, 0.28);
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    background-clip: content-box;
+  }
+
+  .rg-scroll-dark::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(148, 163, 184, 0.55);
+  }
+
+  .rg-scroll-dark::-webkit-scrollbar-thumb:active {
+    background-color: rgba(20, 184, 166, 0.8);
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    .rg-scroll-dark {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+    }
+  }
+
+  /* Stable-gutter slide-over tray scrollbar (prevents tab-switch layout jump) */
+  .rg-scroll-tray {
+    scrollbar-gutter: stable;
   }
 }
 

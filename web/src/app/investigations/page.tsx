@@ -477,7 +477,7 @@ function InvestigationsContent() {
                   ))}
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-5 text-xs">
+                <div className="rg-scroll-tray flex-1 overflow-y-auto p-5 text-xs">
                   {err && <div className="mb-3"><Banner kind="error" message={err} onDismiss={() => setErr("")} /></div>}
                   {msg && <div className="mb-3"><Banner kind="success" message={msg} onDismiss={() => setMsg("")} /></div>}
 
