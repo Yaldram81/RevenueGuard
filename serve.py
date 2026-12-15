@@ -8,6 +8,7 @@ from enterprise.gate import Proposal, Decision, submit, decide, listing
 from enterprise.report import brief
 from pydantic import BaseModel, Field
 from revenueguard.database import connect
+from revenueguard.etl import get_etl_status
 ROOT=Path(__file__).resolve().parent
 OUTPUT=Path(os.environ.get('RG_OUTPUT',str(ROOT/'outputs')))
 DB=OUTPUT/'assurance.sqlite'
@@ -24,6 +25,13 @@ def home():
     return (ROOT/'static/dashboard.html').read_text(encoding='utf8').replace('const live=false','const live=true',1).replace('</body>', '<a href="/enterprise" style="position:fixed;bottom:18px;right:18px;background:#0f766e;color:white;padding:12px 18px;border-radius:6px;z-index:10000;text-decoration:none;font:600 13px sans-serif">Enterprise workbench v2</a></body>')
 @app.get('/api/health')
 def health(): return {'status':'ok','synthetic':True,'mode':'local demo'}
+@app.get('/api/etl/health')
+def etl_health():
+    st=get_etl_status(DB)
+    return {'status':st['status'],'initialized':st['initialized'],'watermark':st.get('watermark'),'latest_batch':st['runs'][0] if st.get('runs') else None,'quarantine_summary':st.get('quarantine_summary',[])}
+@app.get('/api/etl/runs')
+def etl_runs():
+    return get_etl_status(DB)
 @app.get('/api/cases')
 def cases(status:str='',category:str='',region:str='',product:str='',start:str='',end:str='',q:str='',limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0)):
     where=[]; args=[]
