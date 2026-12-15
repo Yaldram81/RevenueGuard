@@ -39,6 +39,18 @@ export default function InvestigationsPage() {
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<GovCaseDetail | null>(null);
   const [brief, setBrief] = useState("");
+  const [copilot, setCopilot] = useState<{
+    mode: string;
+    discrepancy_paisa: number | null;
+    uncertainty: string;
+    observations: Array<{ text: string; evidence_id: string }>;
+    hypotheses: string[];
+    recommended_checks: string[];
+    missing_evidence: string[];
+    citations: string[];
+    warnings: string[];
+    fallback_reason: string | null;
+  } | null>(null);
   const [wfState, setWfState] = useState("assigned_investigating");
   const [owner, setOwner] = useState("");
   const [note, setNote] = useState("");
@@ -68,10 +80,29 @@ export default function InvestigationsPage() {
     ]);
     setSelected(detail);
     setBrief(briefTxt);
+    setCopilot(null);
     setWfState(detail.governance.workflow_state);
     setOwner(detail.governance.owner_username || user?.username || "");
     setFinding(detail.governance.verified_finding || "");
     setNote("");
+  };
+
+  const runCopilot = async () => {
+    if (!selected || !user) return;
+    setErr("");
+    try {
+      const res = await apiFetch<typeof copilot>("/api/v3/copilot/investigate", {
+        method: "POST",
+        csrfToken: user.csrf_token,
+        body: {
+          case_id: selected.case.case_id,
+          expected_snapshot_cutoff: selected.snapshot_cutoff,
+        },
+      });
+      setCopilot(res);
+    } catch (ex) {
+      setErr(ex instanceof ApiError ? ex.message : "Copilot request failed");
+    }
   };
 
   const saveTransition = async (e: React.FormEvent) => {
@@ -212,6 +243,41 @@ export default function InvestigationsPage() {
             <pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-800">
               {brief}
             </pre>
+            <div className="mt-3 border border-slate-200 bg-slate-50 p-3 text-xs">
+              <div className="flex items-center justify-between">
+                <strong className="text-slate-900">Evidence-Grounded Copilot (Read-Only)</strong>
+                <button
+                  type="button"
+                  onClick={() => void runCopilot()}
+                  className="border border-teal-700 bg-white px-2.5 py-1 text-[11px] font-semibold text-teal-700 hover:bg-teal-50"
+                >
+                  Generate Cited Analysis
+                </button>
+              </div>
+              {copilot && (
+                <div className="mt-2 space-y-2 text-[11px]">
+                  <div className="text-slate-600">
+                    Mode: <strong className="font-mono">{copilot.mode}</strong> · Discrepancy:{" "}
+                    <strong>{formatPkr(copilot.discrepancy_paisa)}</strong>
+                  </div>
+                  {copilot.warnings.map((w, i) => (
+                    <div key={i} className="border border-amber-300 bg-amber-50 px-2 py-1 text-amber-900">
+                      {w}
+                    </div>
+                  ))}
+                  <ul className="list-disc space-y-1 pl-4 text-slate-800">
+                    {copilot.observations.map((o, i) => (
+                      <li key={i}>
+                        {o.text} <span className="font-mono text-teal-800">[{o.evidence_id}]</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="text-slate-600">
+                    <strong>Citations:</strong> <span className="font-mono">{copilot.citations.join(", ")}</span>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
           <div>
             <h3 className="text-sm font-semibold text-slate-900">Record Governance Transition</h3>

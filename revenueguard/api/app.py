@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from revenueguard.api.copilot import StaleSnapshotError, investigate_case
 from revenueguard.api.governance import (
     build_governance_brief,
     get_governance_case,
@@ -104,6 +105,11 @@ class ScorePreviewRequest(StrictModel):
 
 class ModelTransitionRequest(StrictModel):
     status: Literal["approved", "rolled_back"]
+
+
+class CopilotInvestigateRequest(StrictModel):
+    case_id: str = Field(min_length=1, max_length=64)
+    expected_snapshot_cutoff: str | None = Field(default=None, max_length=40)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -695,6 +701,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail=str(exc))
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc))
+
+    # --- Phase 09 Evidence-Grounded AI Investigation Copilot ---
+    @app.post("/api/v3/copilot/investigate")
+    def copilot_investigate(
+        body: CopilotInvestigateRequest,
+        principal: Principal = Depends(current_principal),
+    ):
+        try:
+            return investigate_case(
+                cfg.db_path,
+                body.case_id,
+                principal,
+                expected_snapshot_cutoff=body.expected_snapshot_cutoff,
+                adapter=getattr(app.state, "copilot_adapter", None),
+            )
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        except StaleSnapshotError as exc:
+            raise HTTPException(status_code=409, detail=str(exc))
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
 
     return app
 
