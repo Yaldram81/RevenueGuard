@@ -1,0 +1,303 @@
+{
+  "status": "PASS",
+  "metadata": {
+    "executed_at_utc": "2026-12-15T18:48:16+00:00",
+    "target_database": "RevenueGuard_Dev",
+    "connection_sanitized": "Driver={ODBC Driver 18 for SQL Server};Server=localhost;Database=RevenueGuard_Dev;Trusted_Connection=yes;Encrypt=yes;TrustServerCertificate=yes;",
+    "tls_policy": {
+      "local_server": true,
+      "encrypt": "yes",
+      "trust_server_certificate": "yes",
+      "local_cert_exception": true
+    },
+    "migrate_only": false,
+    "migrations": [
+      {
+        "migration_id": "001_initial_schema",
+        "status": "applied",
+        "checksum": "cd4271e3e564f8e7ffde85b7412a775fc13a9e2cf9f6b31fe4bc988f2f37d78c"
+      },
+      {
+        "migration_id": "002_v3_views_and_reporting",
+        "status": "applied",
+        "checksum": "05bfb7f21d5263e66fd2005b145eb1fe0e2713015f74372931dd35c7b4506047"
+      },
+      {
+        "migration_id": "003_reporting_indexes",
+        "status": "applied",
+        "checksum": "73035089c70d8279ec66fef3be370da5542bad799de9d7578e3efdb5439618ed"
+      }
+    ],
+    "loaded_counts": {
+      "config": 1,
+      "tariffs": 8,
+      "customers": 14285,
+      "partners": 150,
+      "events": 100000,
+      "invoices": 99815,
+      "payments": 94887,
+      "commissions": 32258,
+      "settlements": 30928
+    }
+  },
+  "tables": [
+    {
+      "table": "config",
+      "matched": true,
+      "expected": {
+        "row_count": 1
+      },
+      "actual": {
+        "row_count": 1
+      }
+    },
+    {
+      "table": "tariffs",
+      "matched": true,
+      "expected": {
+        "row_count": 8,
+        "distinct_tariff_id": 8,
+        "sum_unit_price_paisa": 73089,
+        "sum_commission_bps": 3800
+      },
+      "actual": {
+        "row_count": 8,
+        "distinct_tariff_id": 8,
+        "sum_unit_price_paisa": 73089,
+        "sum_commission_bps": 3800
+      }
+    },
+    {
+      "table": "customers",
+      "matched": true,
+      "expected": {
+        "row_count": 14285,
+        "distinct_customer_id": 14285
+      },
+      "actual": {
+        "row_count": 14285,
+        "distinct_customer_id": 14285
+      }
+    },
+    {
+      "table": "partners",
+      "matched": true,
+      "expected": {
+        "row_count": 150,
+        "distinct_partner_id": 150
+      },
+      "actual": {
+        "row_count": 150,
+        "distinct_partner_id": 150
+      }
+    },
+    {
+      "table": "events",
+      "matched": true,
+      "expected": {
+        "row_count": 100000,
+        "distinct_event_id": 100000,
+        "sum_units": 20976645,
+        "sum_failed_attempts": 24004,
+        "sum_device_changed": 5836
+      },
+      "actual": {
+        "row_count": 100000,
+        "distinct_event_id": 100000,
+        "sum_units": 20976645,
+        "sum_failed_attempts": 24004,
+        "sum_device_changed": 5836
+      }
+    },
+    {
+      "table": "invoices",
+      "matched": true,
+      "expected": {
+        "row_count": 99815,
+        "distinct_invoice_id": 99815,
+        "sum_amount_paisa": 3783138227
+      },
+      "actual": {
+        "row_count": 99815,
+        "distinct_invoice_id": 99815,
+        "sum_amount_paisa": 3783138227
+      }
+    },
+    {
+      "table": "payments",
+      "matched": true,
+      "expected": {
+        "row_count": 94887,
+        "distinct_payment_id": 94887,
+        "sum_amount_paisa": 3561643948
+      },
+      "actual": {
+        "row_count": 94887,
+        "distinct_payment_id": 94887,
+        "sum_amount_paisa": 3561643948
+      }
+    },
+    {
+      "table": "commissions",
+      "matched": true,
+      "expected": {
+        "row_count": 32258,
+        "distinct_commission_id": 32258,
+        "sum_amount_paisa": 66441515
+      },
+      "actual": {
+        "row_count": 32258,
+        "distinct_commission_id": 32258,
+        "sum_amount_paisa": 66441515
+      }
+    },
+    {
+      "table": "settlements",
+      "matched": true,
+      "expected": {
+        "row_count": 30928,
+        "distinct_settlement_id": 30928,
+        "sum_expected_paisa": 1168025904,
+        "sum_received_paisa": 1157443018
+      },
+      "actual": {
+        "row_count": 30928,
+        "distinct_settlement_id": 30928,
+        "sum_expected_paisa": 1168025904,
+        "sum_received_paisa": 1157443018
+      }
+    }
+  ],
+  "reconciliation": {
+    "matched": true,
+    "expected_rows": 100000,
+    "actual_rows": 100000,
+    "missing_in_sqlserver_count": 0,
+    "extra_in_sqlserver_count": 0,
+    "value_mismatch_count": 0,
+    "missing_in_sqlserver_sample": [],
+    "extra_in_sqlserver_sample": [],
+    "value_mismatch_sample": []
+  },
+  "exceptions": {
+    "matched": true,
+    "expected_count": 8304,
+    "actual_count": 8304,
+    "expected_distinct_events": 8103,
+    "actual_distinct_events": 8103,
+    "missing_in_sqlserver_count": 0,
+    "extra_in_sqlserver_count": 0,
+    "missing_in_sqlserver_sample": [],
+    "extra_in_sqlserver_sample": [],
+    "controls": [
+      {
+        "control_id": "RA01",
+        "expected": {
+          "count": 778,
+          "exposure_paisa": 30685265
+        },
+        "actual": {
+          "count": 778,
+          "exposure_paisa": 30685265
+        },
+        "matched": true
+      },
+      {
+        "control_id": "RA02",
+        "expected": {
+          "count": 1144,
+          "exposure_paisa": 15996318
+        },
+        "actual": {
+          "count": 1144,
+          "exposure_paisa": 15996318
+        },
+        "matched": true
+      },
+      {
+        "control_id": "RA03",
+        "expected": {
+          "count": 596,
+          "exposure_paisa": 9367615
+        },
+        "actual": {
+          "count": 596,
+          "exposure_paisa": 9367615
+        },
+        "matched": true
+      },
+      {
+        "control_id": "RA04",
+        "expected": {
+          "count": 602,
+          "exposure_paisa": 22735733
+        },
+        "actual": {
+          "count": 602,
+          "exposure_paisa": 22735733
+        },
+        "matched": true
+      },
+      {
+        "control_id": "RA05",
+        "expected": {
+          "count": 3528,
+          "exposure_paisa": 85858865
+        },
+        "actual": {
+          "count": 3528,
+          "exposure_paisa": 85858865
+        },
+        "matched": true
+      },
+      {
+        "control_id": "RA06",
+        "expected": {
+          "count": 580,
+          "exposure_paisa": 800407
+        },
+        "actual": {
+          "count": 580,
+          "exposure_paisa": 800407
+        },
+        "matched": true
+      },
+      {
+        "control_id": "RA07",
+        "expected": {
+          "count": 376,
+          "exposure_paisa": 760586
+        },
+        "actual": {
+          "count": 376,
+          "exposure_paisa": 760586
+        },
+        "matched": true
+      },
+      {
+        "control_id": "RA08",
+        "expected": {
+          "count": 700,
+          "exposure_paisa": 10582886
+        },
+        "actual": {
+          "count": 700,
+          "exposure_paisa": 10582886
+        },
+        "matched": true
+      }
+    ]
+  },
+  "kpis": {
+    "expected_paisa": {
+      "expected": 3798080640,
+      "actual": 3798080640,
+      "matched": true
+    },
+    "leakage_paisa": {
+      "expected": 46681583,
+      "actual": 46681583,
+      "matched": true
+    }
+  }
+}

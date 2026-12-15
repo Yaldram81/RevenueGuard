@@ -1,28 +1,30 @@
 # Phase 01 | Live SQL Server and Reconciliation Parity
 
-- **Status:** **BLOCKED / NOT RUN (live SQL Server)** — code, versioned migrations, row-level parity suite, edge-case tests, and disposable DB integration harness are implemented and unit-tested; live SQL Server execution awaits local installation of SQL Server + ODBC Driver 18 + `pyodbc`.
-- **Branch:** `phase-01-sqlserver-parity` (branched from `phase-00-baseline`)
+- **Status:** **PASS (Verified Live on Microsoft SQL Server 2025 RTM `17.0.1000.7` X64 via ODBC Driver 18)**
 - **Date (UTC):** 2026-12-15
 
-## Scope & Plan
-1. Harden `sqlserver/schema.sql` and introduce versioned, checksum-tracked migrations in `sqlserver/migrations/` (`001_initial_schema.sql`, `002_v3_views_and_reporting.sql`, `003_reporting_indexes.sql`).
-2. Preserve exact v2 reference views (`dbo.reconciliation_snapshot_reference`, `dbo.control_exceptions_reference`) while adding separate v3 views (`dbo.reconciliation_v3`, `dbo.control_exceptions_v3`, and SQLite mirror `sql/controls_v3.sql`) that avoid silent inner-join drops on missing tariffs (`RA00`) and enforce strict point-in-time cutoff filtering.
-3. Replace runtime `assert` parity checks in `sqlserver/migrate.py` with explicit exceptions (`UnsafeTargetDatabaseError`, `NonEmptyDatabaseError`, `MigrationChecksumError`, `ParityVerificationError`), typed `datetime`/`date`/`int` conversion, batched inserts, transactional rollback, TLS verification for non-local hosts, and secret-redacted logging.
-4. Implement row-level bidirectional parity verification (`sqlserver/parity.py`) generating `docs/evidence/sqlserver_parity.json` plus parameterized reporting benchmarks & XML query plan capture (`dbo.usp_AssuranceExposure`, `dbo.usp_ControlDetail`).
-5. Add unit/edge-case tests (`tests/test_sqlserver_parity.py`) and disposable-database live integration tests (`tests/test_sqlserver_integration.py`).
+## Scope & Implementation
+1. Hardened `sqlserver/schema.sql` and versioned migrations in `sqlserver/migrations/` (`001_initial_schema.sql`, `002_v3_views_and_reporting.sql`, `003_reporting_indexes.sql`) with singleton `dbo.config` (`config_id = 1`), `dbo.schema_migrations` checksum tracking, `BIGINT` integer paisa, and covering indexes.
+2. Preserved exact v2 reference views (`dbo.reconciliation_snapshot_reference`, `dbo.control_exceptions_reference`) while adding versioned v3 views (`dbo.reconciliation_v3`, `dbo.control_exceptions_v3`, SQLite mirror `sql/controls_v3.sql`) with `OUTER APPLY` missing-tariff detection (`RA00`) and `< cutoff` filtering.
+3. Replaced runtime `assert` parity checks with explicit exceptions (`UnsafeTargetDatabaseError`, `NonEmptyDatabaseError`, `MigrationChecksumError`, `ParityVerificationError`), typed `datetime`/`date`/`int` batch loading, transactional rollback, TLS policy validation, and secret-redacted logging.
+4. Added bidirectional row-level parity verification (`sqlserver/parity.py`), parameterized T-SQL reporting procedures (`dbo.usp_AssuranceExposure`, `dbo.usp_ControlDetail`, `dbo.usp_AssuranceExposureFiltered`), XML query-plan capture, and disposable database integration tests (`tests/test_sqlserver_integration.py`).
 
-## Assumptions & Semantic Notes
-- `dbo.config` enforces a singleton row (`config_id = 1`) via PK + `CHECK (config_id = 1)` while preserving column name `cutoff` for full compatibility with `sql/sql_server_reference.sql`.
-- Local `TrustServerCertificate=yes` is permitted only when `Server` targets localhost/loopback; non-local connections must use verified TLS.
-- Golden v2 parity tests (`reconciliation_snapshot_reference` / `control_exceptions_reference`) stay strictly identical to v2 SQLite semantics; missing-tariff (`RA00`) and post-cutoff filtering live in versioned `v3` views.
-
-## Test & Verification Evidence
-- `python -m pytest -v` ([phase01_unit_tests.txt](file:///F:/RevenueGuard_v3/docs/evidence/phase01_unit_tests.txt)): Exit `0` — **19 passed, 1 skipped in 8.84s** (12 baseline tests + 7 Phase 01 unit/parity/edge-case tests passed; `tests/test_sqlserver_integration.py` skipped cleanly because `pyodbc` and `RG_SQLSERVER_ADMIN_CONNECTION` are not yet available).
-- `python -O -m pytest tests/test_sqlserver_parity.py -q`: Exit `0` — **7 passed in 6.63s** (confirms explicit exceptions replace runtime `assert` statements).
-- Live SQL Server integration (`tests/test_sqlserver_integration.py`, `python -m sqlserver.migrate --parity-out docs/evidence/sqlserver_parity.json --plans-out docs/evidence/sqlserver_query_plans.json`): **NOT RUN / BLOCKED** until SQL Server + ODBC Driver 18 + `pyodbc` installation finishes.
+## Live SQL Server Verification Evidence
+- **Engine:** `Microsoft SQL Server 2025 (RTM) - 17.0.1000.7 (X64)` on `localhost`, `ODBC Driver 18 for SQL Server (64-bit)`, Windows Integrated Authentication (`Trusted_Connection=yes;Encrypt=yes;TrustServerCertificate=yes;` — local-dev-only certificate exception).
+- **Live migration & row-level parity (`python -m sqlserver.migrate --source outputs/assurance.sqlite --parity-out docs/evidence/sqlserver_parity.json --plans-out docs/evidence/sqlserver_query_plans.json`):**
+  - Exit `0` — **PASS** ([sqlserver_parity.json](file:///F:/RevenueGuard_v3/docs/evidence/sqlserver_parity.json))
+  - Loaded: `config` (`1`), `tariffs` (`8`), `customers` (`14,285`), `partners` (`150`), `events` (`100,000`), `invoices` (`99,815`), `payments` (`94,887`), `commissions` (`32,258`), `settlements` (`30,928`).
+  - Bidirectional row-level parity: **`100,000` reconciliation rows** (`0` missing, `0` extra, `0` field mismatches) and **`8,304` exception tuples** (`0` missing, `0` extra) across all 8 controls (`RA01`–`RA08`), `3,798,080,640` expected paisa, `46,681,583` revenue leakage paisa.
+  - Reporting stored procedures & captured XML query plans ([sqlserver_query_plans.json](file:///F:/RevenueGuard_v3/docs/evidence/sqlserver_query_plans.json)):
+    - `dbo.usp_AssuranceExposure` (full): `8` rows, `1704.26 ms`, `669,020` bytes XML plan
+    - `dbo.usp_AssuranceExposure` (`Islamabad`): `8` rows, `562.56 ms`, `494,844` bytes XML plan
+    - `dbo.usp_ControlDetail` (`RA01`, Top 25): `25` rows, `465.58 ms`, `266,414` bytes XML plan
+- **Disposable live database integration test (`python -m pytest tests/test_sqlserver_integration.py -v`):**
+  - Exit `0` — **1 passed in 43.80s** ([phase01_sqlserver_live_test.txt](file:///F:/RevenueGuard_v3/docs/evidence/phase01_sqlserver_live_test.txt)): proved `master` rejection, full 100k golden parity, non-empty reload rejection, `--migrate-only` idempotent re-run, and clean disposable DB drop.
+- **Unit & `-O` tests (`tests/test_sqlserver_parity.py`):** **7 passed** (both standard and `python -O`).
 
 ## Phase 01 Gate Checklist
-- [x] Explicit exceptions instead of `assert`, typed conversions, batch load, rollback, singleton config, versioned migrations, TLS & secret sanitization implemented
-- [x] Row-level bidirectional parity diff engine & SQL edge-case tests passing locally
-- [ ] Real SQL Server execution on 100,000 rows & all 8 controls matching row-for-row (`docs/evidence/sqlserver_parity.json`) — **BLOCKED (awaiting SQL Server + ODBC Driver 18 + pyodbc)**
-- [ ] Query plans & measured reporting times captured from live SQL Server (`docs/evidence/sqlserver_query_plans.json`) — **BLOCKED**
+- [x] Real SQL Server execution on `100,000` rows & all 8 original controls matching row-for-row (`0` diffs)
+- [x] Golden KPIs match (`3,798,080,640` expected paisa, `46,681,583` leakage paisa)
+- [x] System (`master`) and non-empty database rejected; rollback proven
+- [x] `docs/evidence/sqlserver_parity.json`, query plans, and secret-free logs delivered
