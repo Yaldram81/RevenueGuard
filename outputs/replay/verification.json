@@ -1,0 +1,43 @@
+{
+  "mode": "Historical incremental ingestion; full snapshot control refresh per batch",
+  "results": [
+    {
+      "status": "applied",
+      "batch_id": "replay-2026-10-01",
+      "rows_added": 99019,
+      "events": 28428,
+      "exceptions": 2162,
+      "leakage_pkr": 120416.07
+    },
+    {
+      "status": "applied",
+      "batch_id": "replay-2026-11-01",
+      "rows_added": 106672,
+      "events": 57867,
+      "exceptions": 4728,
+      "leakage_pkr": 261810.52
+    },
+    {
+      "status": "applied",
+      "batch_id": "replay-2026-12-01",
+      "rows_added": 104084,
+      "events": 86674,
+      "exceptions": 7182,
+      "leakage_pkr": 407193.95
+    },
+    {
+      "status": "applied",
+      "batch_id": "replay-2026-12-15",
+      "rows_added": 48113,
+      "events": 100000,
+      "exceptions": 8304,
+      "leakage_pkr": 466815.83
+    }
+  ],
+  "duplicate_batch": {
+    "status": "already_applied",
+    "batch_id": "replay-2026-12-15"
+  },
+  "final_rowwise_equivalence": true,
+  "limitations": "No CDC, source correction/upsert, or streaming; isolated from case workflow."
+}

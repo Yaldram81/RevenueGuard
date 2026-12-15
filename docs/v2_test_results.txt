@@ -1,0 +1,8 @@
+............                                                             [100%]
+12 passed in 5.14s
+Original standalone browser: PASS (overview, filters, fraud, cases, controls, exports, responsive).
+Enterprise browser: PASS (API bridge to FastAPI TestClient; local navigation blocked by browser policy; direct network navigation not verified).
+Workbook: PASS (cached formulas, 10 executive KPI differences, 8 control variances, 16 evidence variances, 8 QA status checks; no formula errors).
+Replay: PASS (final row-by-row equivalence and duplicate replay no-op).
+BI kit: PASS (dimension coverage and 3 aggregate assertions in Python, not native Power BI).
+Docker/remote GitHub Actions/SQL Server/SSRS/Power BI Desktop: not executed here.

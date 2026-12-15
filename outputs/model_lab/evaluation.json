@@ -1,0 +1,251 @@
+{
+  "purpose": "Experimental challenger; unchanged v1 operational queue",
+  "synthetic": true,
+  "label_assumption": "Historical simulator labels, not adjudicated real fraud",
+  "selection": "Highest validation average precision, no test selection",
+  "validation_ap": {
+    "Logistic regression": 0.3588738182156319,
+    "Gradient boosting": 0.4660460530309101
+  },
+  "chosen": "Gradient boosting",
+  "fixed_threshold": {
+    "Rules": {
+      "n": 27669,
+      "positives": 495,
+      "alerts": 263,
+      "precision": 0.45627376425855515,
+      "recall": 0.24242424242424243,
+      "f1": 0.316622691292876,
+      "false_positive_rate": 0.005262383160373887,
+      "average_precision": 0.23838514368658065,
+      "roc_auc": 0.7538264443210347,
+      "tp": 120,
+      "fp": 143,
+      "tn": 27031,
+      "fn": 375,
+      "threshold": 3.0,
+      "validation_alert_rate": 0.00898783185840708,
+      "test_alert_rate": 0.00950522245111858
+    },
+    "Isolation Forest": {
+      "n": 27669,
+      "positives": 495,
+      "alerts": 1056,
+      "precision": 0.15056818181818182,
+      "recall": 0.3212121212121212,
+      "f1": 0.20502901353965183,
+      "false_positive_rate": 0.03300949436961802,
+      "average_precision": 0.16491787336190641,
+      "roc_auc": 0.7405746952114803,
+      "tp": 159,
+      "fp": 897,
+      "tn": 26277,
+      "fn": 336,
+      "threshold": 0.5668553913677686,
+      "validation_alert_rate": 0.025027654867256638,
+      "test_alert_rate": 0.03816545592540388
+    },
+    "Hybrid": {
+      "n": 27669,
+      "positives": 495,
+      "alerts": 969,
+      "precision": 0.18575851393188855,
+      "recall": 0.36363636363636365,
+      "f1": 0.2459016393442623,
+      "false_positive_rate": 0.02903510708765732,
+      "average_precision": 0.26194066857490944,
+      "roc_auc": 0.7620521101201163,
+      "tp": 180,
+      "fp": 789,
+      "tn": 26385,
+      "fn": 315,
+      "threshold": 0.9536316025995575,
+      "validation_alert_rate": 0.025027654867256638,
+      "test_alert_rate": 0.03502114279518595
+    },
+    "Logistic regression": {
+      "n": 27669,
+      "positives": 495,
+      "alerts": 689,
+      "precision": 0.32075471698113206,
+      "recall": 0.44646464646464645,
+      "f1": 0.3733108108108108,
+      "false_positive_rate": 0.017222344888496357,
+      "average_precision": 0.42405847491664006,
+      "roc_auc": 0.8088071411100778,
+      "tp": 221,
+      "fp": 468,
+      "tn": 26706,
+      "fn": 274,
+      "threshold": 0.8246282300115404
+    },
+    "Gradient boosting": {
+      "n": 27669,
+      "positives": 495,
+      "alerts": 780,
+      "precision": 0.36923076923076925,
+      "recall": 0.5818181818181818,
+      "f1": 0.45176470588235296,
+      "false_positive_rate": 0.0181055420622654,
+      "average_precision": 0.4876489077660157,
+      "roc_auc": 0.8403224487459418,
+      "tp": 288,
+      "fp": 492,
+      "tn": 26682,
+      "fn": 207,
+      "threshold": 0.7666775253193358,
+      "precision_ci": [
+        0.3407224367119539,
+        0.39496505717916136
+      ],
+      "recall_ci": [
+        0.5389270613107823,
+        0.6202638991203362
+      ],
+      "ci_method": "500 day-block bootstrap draws, conditional on fitted model and simulation"
+    }
+  },
+  "equal_budget": {
+    "Rules": {
+      "n": 27669,
+      "positives": 495,
+      "alerts": 691,
+      "precision": 0.21128798842257598,
+      "recall": 0.29494949494949496,
+      "f1": 0.24620573355817876,
+      "false_positive_rate": 0.020055935821005372,
+      "average_precision": 0.23838514368658065,
+      "roc_auc": 0.7538264443210347,
+      "tp": 146,
+      "fp": 545,
+      "tn": 26629,
+      "fn": 349
+    },
+    "Isolation Forest": {
+      "n": 27669,
+      "positives": 495,
+      "alerts": 691,
+      "precision": 0.18523878437047755,
+      "recall": 0.2585858585858586,
+      "f1": 0.21585160202360876,
+      "false_positive_rate": 0.020718333701332154,
+      "average_precision": 0.16491787336190641,
+      "roc_auc": 0.7405746952114803,
+      "tp": 128,
+      "fp": 563,
+      "tn": 26611,
+      "fn": 367
+    },
+    "Hybrid": {
+      "n": 27669,
+      "positives": 495,
+      "alerts": 691,
+      "precision": 0.2402315484804631,
+      "recall": 0.33535353535353535,
+      "f1": 0.2799325463743676,
+      "false_positive_rate": 0.019319938176197836,
+      "average_precision": 0.26194066857490944,
+      "roc_auc": 0.7620521101201163,
+      "tp": 166,
+      "fp": 525,
+      "tn": 26649,
+      "fn": 329
+    },
+    "Logistic regression": {
+      "n": 27669,
+      "positives": 495,
+      "alerts": 691,
+      "precision": 0.31982633863965265,
+      "recall": 0.44646464646464645,
+      "f1": 0.37268128161888703,
+      "false_positive_rate": 0.01729594465297711,
+      "average_precision": 0.42405847491664006,
+      "roc_auc": 0.8088071411100778,
+      "tp": 221,
+      "fp": 470,
+      "tn": 26704,
+      "fn": 274
+    },
+    "Gradient boosting": {
+      "n": 27669,
+      "positives": 495,
+      "alerts": 691,
+      "precision": 0.40665701881331406,
+      "recall": 0.5676767676767677,
+      "f1": 0.47386172006745364,
+      "false_positive_rate": 0.015087951718554501,
+      "average_precision": 0.4876489077660157,
+      "roc_auc": 0.8403224487459418,
+      "tp": 281,
+      "fp": 410,
+      "tn": 26764,
+      "fn": 214
+    }
+  },
+  "chosen_scenarios": {
+    "account_takeover": {
+      "count": 211,
+      "alerts": 171,
+      "alert_rate": 0.8104265402843602
+    },
+    "none": {
+      "count": 27174,
+      "alerts": 492,
+      "alert_rate": 0.0181055420622654
+    },
+    "partner_abuse": {
+      "count": 173,
+      "alerts": 113,
+      "alert_rate": 0.653179190751445
+    },
+    "subtle_abuse": {
+      "count": 111,
+      "alerts": 4,
+      "alert_rate": 0.036036036036036036
+    }
+  },
+  "independent_seed_137": {
+    "n_total": 50000,
+    "test_n": 13739,
+    "fixed_threshold": {
+      "n": 13739,
+      "positives": 223,
+      "alerts": 364,
+      "precision": 0.3901098901098901,
+      "recall": 0.6367713004484304,
+      "f1": 0.4838160136286201,
+      "false_positive_rate": 0.01642497780408405,
+      "average_precision": 0.5317863009376472,
+      "roc_auc": 0.8697559245511381,
+      "tp": 142,
+      "fp": 222,
+      "tn": 13294,
+      "fn": 81,
+      "precision_ci": [
+        0.34628610654674397,
+        0.44190532081377154
+      ],
+      "recall_ci": [
+        0.5840567327409433,
+        0.6948774568313838
+      ],
+      "ci_method": "500 day-block bootstrap draws, conditional on fitted model and simulation"
+    },
+    "equal_budget": {
+      "n": 13739,
+      "positives": 223,
+      "alerts": 343,
+      "precision": 0.4139941690962099,
+      "recall": 0.6367713004484304,
+      "f1": 0.5017667844522968,
+      "false_positive_rate": 0.014871263687481503,
+      "average_precision": 0.5317863009376472,
+      "roc_auc": 0.8697559245511381,
+      "tp": 142,
+      "fp": 201,
+      "tn": 13315,
+      "fn": 81
+    }
+  },
+  "note": "Second seed uses same generator, not independent real fraud distribution."
+}

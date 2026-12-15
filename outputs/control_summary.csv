@@ -1,0 +1,9 @@
+id,name,family,count,exposure_pkr
+RA01,Missing mature invoice,Revenue leakage,778,306852.65
+RA02,Underbilling,Revenue leakage,1144,159963.18
+RA03,Overbilling,Customer overcharge,596,93676.15
+RA04,Duplicate invoice,Customer overcharge,602,227357.33
+RA05,Overdue payment,Overdue receivable,3528,858588.65
+RA06,Commission overpayment,Commission cost,580,8004.07
+RA07,Duplicate commission,Commission cost,376,7605.86
+RA08,Settlement shortfall,Partner settlement,700,105828.86

@@ -1,0 +1,6 @@
+......                                                                   [100%]
+6 passed in 2.27s
+
+Browser QA: PASS (overview, region filter/reset, fraud metrics, sample case evidence, control registry, exports, mobile responsive layout).
+Analyst SQL execution: PASS.
+Original snapshot SHA-256 verification: PASS.

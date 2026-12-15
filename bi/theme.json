@@ -1,0 +1,14 @@
+{
+  "name": "RevenueGuard Assurance",
+  "dataColors": [
+    "#087F83",
+    "#143447",
+    "#CF9A43",
+    "#577E9C",
+    "#A44544",
+    "#8E9DA6"
+  ],
+  "background": "#F5F8FA",
+  "foreground": "#143447",
+  "tableAccent": "#087F83"
+}

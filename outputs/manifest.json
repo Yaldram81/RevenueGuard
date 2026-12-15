@@ -1,0 +1,18 @@
+{
+  "sha256": {
+    "assurance.sqlite": "21a556c5f485fdca71ccfc0c5183838dceaf7ddfd7b6d3ee2dee9e6c5628c598",
+    "control_exceptions.csv": "21fb02c0473f4a515ad420c9c7b46d95c889999571107873ad04843fe0ba9a88",
+    "control_summary.csv": "792fe1b897562087bad73e18b776ca9a34c795acba152c076e21083c3d359d44",
+    "control_verification.csv": "381fa8795d0a1f2c08e6e8c714fd3df8238fd301b042f046e6b612b58962e643",
+    "daily_kpis.csv": "b98675da70f08fe4306e369ca12457ecf3b0c2816563755ffd3754ba3cdb46e9",
+    "exception_cube.csv": "1f8afac4f6c7bd6050cfca2e4b33cf44c87b5f64e791cdc4929eaaf8b92b12e4",
+    "fraud_metrics.csv": "a4d1487a86425bb7dd3159e9e685787ec8358aad1d8ae0158f5c9db4275263e8",
+    "fraud_scores.csv.gz": "214f44d03bde450ee5005b66cfd70a236ac30a9a2675326655043a9956e3bef8",
+    "holdout_evaluation.csv.gz": "eded07c80ca7dbc68607710c05542f5c65b73a8673b617f9b817c01fe6639532",
+    "isolation_forest.joblib": "6f31d1b4cf3555ddb26c554ac4c97d432b61c96b708421ee72969c5eaebe9ffb",
+    "simulation_labels.csv.gz": "c70ec725d15a486123fe3abeb6c9774a6cece839a9f6a419e8c09d9d4c9a1d85",
+    "summary.json": "c4a738303157a7198b7b3e25e2c8fae15d47e783eb3e09ba31b21581a504709e",
+    "transaction_cube.csv": "62ab9d1194c71614d8ee9c0b512eeeea925a1ba8b0eead9cebabf28894ef5263"
+  },
+  "note": "Database hash represents the original snapshot; changes to case state will change it."
+}
