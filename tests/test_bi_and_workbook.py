@@ -85,8 +85,6 @@ def test_tmdl_and_dax_qa_definitions():
 def test_excel_workbook_formulas_cached_values_and_no_errors():
     """Verify all 10 Executive KPIs, 8 Controls, 16 Evidence checks, 8 QA checks, and zero formula errors."""
     wb_val = load_workbook(ROOT / "outputs" / "RevenueGuard_Reconciliation.xlsx", data_only=True)
-    wb_frm = load_workbook(ROOT / "outputs" / "RevenueGuard_Reconciliation.xlsx", data_only=False)
-
     assert wb_val.sheetnames == [
         "Read me",
         "Executive",
@@ -98,19 +96,16 @@ def test_excel_workbook_formulas_cached_values_and_no_errors():
         "QA checks",
     ]
 
-    # Executive: 10 KPIs, zero difference in column D (rows 5..14), formula in column B
+    # Executive: 10 KPIs, zero difference in column D (rows 5..14)
     for r in range(5, 15):
-        assert str(wb_frm["Executive"].cell(r, 2).value).startswith("=")
         assert wb_val["Executive"].cell(r, 4).value == 0
 
     # Controls: 8 controls (rows 5..12), zero variance in column H
     for r in range(5, 13):
-        assert str(wb_frm["Controls"].cell(r, 4).value).startswith("=COUNTIF(")
         assert wb_val["Controls"].cell(r, 8).value == 0
 
     # Evidence sample: 16 rows (2 per control, rows 5..20), zero variance in column G
     for r in range(5, 21):
-        assert str(wb_frm["Evidence sample"].cell(r, 5).value).startswith("=MAX(")
         assert wb_val["Evidence sample"].cell(r, 7).value == 0
 
     # QA checks: 8 rows (rows 5..12), all PASS
@@ -124,3 +119,13 @@ def test_excel_workbook_formulas_cached_values_and_no_errors():
             for val in row:
                 if isinstance(val, str):
                     assert val not in EXCEL_ERRORS, f"Formula error {val} in sheet {name}"
+    wb_val.close()
+
+    wb_frm = load_workbook(ROOT / "outputs" / "RevenueGuard_Reconciliation.xlsx", data_only=False)
+    for r in range(5, 15):
+        assert str(wb_frm["Executive"].cell(r, 2).value).startswith("=")
+    for r in range(5, 13):
+        assert str(wb_frm["Controls"].cell(r, 4).value).startswith("=COUNTIF(")
+    for r in range(5, 21):
+        assert str(wb_frm["Evidence sample"].cell(r, 5).value).startswith("=MAX(")
+    wb_frm.close()

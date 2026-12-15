@@ -1,0 +1,381 @@
+"""Authenticated, RBAC-enforced FastAPI v3 application."""
+from __future__ import annotations
+
+import csv
+import io
+from pathlib import Path
+from typing import Any, Literal
+import uuid
+
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, PlainTextResponse
+from pydantic import BaseModel, ConfigDict, Field
+
+from revenueguard.api.rbac import PermissionDenied, require_action, require_case_update_access
+from revenueguard.api.repositories import SQLServerProvider, SQLiteProvider
+from revenueguard.api.security import LoginRateLimiter, Principal, sanitize_csv_cell
+from revenueguard.api.settings import Settings
+from revenueguard.controls import CONTROL_CATALOG, FAMILY_DEFINITIONS, get_control_analytics
+from revenueguard.etl import get_etl_status
+
+ALLOWED_EXPORTS = {
+    "control_exceptions.csv",
+    "control_summary.csv",
+    "daily_kpis.csv",
+    "fraud_metrics.csv",
+    "control_verification.csv",
+    "summary.json",
+    "transaction_cube.csv",
+    "exception_cube.csv",
+}
+
+
+class StrictModel(BaseModel):
+    """Reject extra/spoofed fields such as actor/maker/checker in request bodies."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class LoginRequest(StrictModel):
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class SetupAdminRequest(StrictModel):
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=8, max_length=128)
+
+
+class CreateUserRequest(StrictModel):
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=8, max_length=128)
+    role: Literal["Viewer", "Analyst", "Manager", "Admin"]
+
+
+class CaseUpdateRequest(StrictModel):
+    status: Literal["Open", "Investigating", "Resolved", "False positive"]
+    assignee: str = Field(default="", max_length=80)
+    note: str = Field(min_length=5, max_length=500)
+    version: int = Field(ge=0)
+
+
+class ProposalCreateRequest(StrictModel):
+    event_id: int = Field(gt=0)
+    kind: Literal["invoice", "commission"]
+    amount_paisa: int = Field(gt=0, le=100_000_000)
+
+
+class ProposalDecisionRequest(StrictModel):
+    approve: bool
+    note: str = Field(min_length=5, max_length=500)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    cfg = settings or Settings.from_env()
+    if cfg.db_provider == "sqlserver":
+        import os
+
+        repo: Any = SQLServerProvider(os.environ.get("RG_SQLSERVER_CONNECTION", ""))
+    else:
+        repo = SQLiteProvider(cfg.db_path)
+
+    limiter = LoginRateLimiter(cfg.login_max_attempts, cfg.login_window_seconds)
+
+    app = FastAPI(title="RevenueGuard AI v3", version="3.0.0")
+    app.state.settings = cfg
+    app.state.repo = repo
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(cfg.cors_origins),
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PATCH"],
+        allow_headers=["Content-Type", "X-CSRF-Token"],
+    )
+
+    @app.middleware("http")
+    async def request_envelope_and_size_guard(request: Request, call_next):
+        req_id = uuid.uuid4().hex[:12]
+        request.state.request_id = req_id
+        content_len = request.headers.get("content-length")
+        if content_len and int(content_len) > cfg.max_body_bytes:
+            return JSONResponse(
+                status_code=413,
+                content={"error": {"code": "PAYLOAD_TOO_LARGE", "message": "Request body too large", "request_id": req_id}},
+            )
+        response = await call_next(request)
+        response.headers["X-Request-Id"] = req_id
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+
+    @app.exception_handler(HTTPException)
+    async def http_exc_handler(request: Request, exc: HTTPException):
+        req_id = getattr(request.state, "request_id", "unknown")
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"error": {"code": f"HTTP_{exc.status_code}", "message": str(exc.detail), "request_id": req_id}},
+        )
+
+    def current_principal(request: Request) -> Principal:
+        token = request.cookies.get("rg_session", "")
+        principal = repo.get_principal_by_token(token)
+        if principal is None:
+            raise HTTPException(status_code=401, detail="Authentication required")
+        if request.method in {"POST", "PATCH", "PUT", "DELETE"}:
+            csrf_hdr = request.headers.get("x-csrf-token", "")
+            if not csrf_hdr or csrf_hdr != principal.csrf_token:
+                raise HTTPException(status_code=403, detail="Invalid or missing CSRF token")
+        return principal
+
+    # --- Health & Readiness ---
+    @app.get("/api/v3/health")
+    def health():
+        return {"status": "ok", "version": "3.0.0", "synthetic": True}
+
+    @app.get("/api/v3/ready")
+    def ready():
+        status = repo.check_ready()
+        if not status.get("ready"):
+            raise HTTPException(status_code=503, detail=status.get("reason", "Not ready"))
+        return status
+
+    # --- Auth ---
+    @app.post("/api/v3/auth/setup")
+    def setup_first_admin(body: SetupAdminRequest):
+        """One-time bootstrap of initial Admin account when auth_users is empty (no CSRF needed)."""
+        if repo.has_any_user():
+            raise HTTPException(status_code=403, detail="Initial setup already completed")
+        try:
+            return repo.create_user(body.username, body.password, "Admin")
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+
+    @app.post("/api/v3/auth/login")
+    def login(body: LoginRequest, request: Request, response: Response):
+        client_ip = request.client.host if request.client else "unknown"
+        key = f"{client_ip}:{body.username.strip().lower()}"
+        if limiter.is_blocked(key):
+            raise HTTPException(status_code=429, detail="Too many failed login attempts; retry later")
+        auth = repo.authenticate(body.username, body.password, cfg.session_ttl_seconds)
+        if auth is None:
+            limiter.record_failure(key)
+            raise HTTPException(status_code=401, detail="Invalid credentials")
+        limiter.reset(key)
+        principal, raw_token = auth
+        response.set_cookie(
+            key="rg_session",
+            value=raw_token,
+            httponly=True,
+            samesite="lax",
+            secure=cfg.cookie_secure,
+            max_age=cfg.session_ttl_seconds,
+            path="/",
+        )
+        return {
+            "user_id": principal.user_id,
+            "username": principal.username,
+            "role": principal.role,
+            "csrf_token": principal.csrf_token,
+        }
+
+    @app.post("/api/v3/auth/logout")
+    def logout(response: Response, principal: Principal = Depends(current_principal)):
+        repo.revoke_session(principal.session_id, principal.user_id)
+        response.delete_cookie("rg_session", path="/")
+        return {"status": "logged_out"}
+
+    @app.get("/api/v3/auth/me")
+    def me(principal: Principal = Depends(current_principal)):
+        return {
+            "user_id": principal.user_id,
+            "username": principal.username,
+            "role": principal.role,
+            "csrf_token": principal.csrf_token,
+        }
+
+    # --- Admin ---
+    @app.get("/api/v3/admin/users")
+    def admin_list_users(principal: Principal = Depends(current_principal)):
+        try:
+            require_action(principal, "admin:users")
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        return {"items": repo.list_users()}
+
+    @app.post("/api/v3/admin/users")
+    def admin_create_user(body: CreateUserRequest, principal: Principal = Depends(current_principal)):
+        try:
+            require_action(principal, "admin:users")
+            return repo.create_user(body.username, body.password, body.role, actor_user_id=principal.user_id)
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+
+    # --- Cases ---
+    @app.get("/api/v3/cases")
+    def cases(
+        status: str = "",
+        category: str = "",
+        region: str = "",
+        product: str = "",
+        start: str = "",
+        end: str = "",
+        q: str = "",
+        limit: int = Query(50, ge=1, le=100),
+        offset: int = Query(0, ge=0),
+        principal: Principal = Depends(current_principal),
+    ):
+        try:
+            require_action(principal, "cases:read")
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        return repo.list_cases(
+            status=status, category=category, region=region, product=product, start=start, end=end, q=q, limit=limit, offset=offset
+        )
+
+    @app.get("/api/v3/cases/{case_id}")
+    def case_detail(case_id: str, principal: Principal = Depends(current_principal)):
+        try:
+            require_action(principal, "cases:read")
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        d = repo.get_case_detail(case_id)
+        if d is None:
+            raise HTTPException(status_code=404, detail="Case not found")
+        return d
+
+    @app.patch("/api/v3/cases/{case_id}")
+    def case_update(case_id: str, body: CaseUpdateRequest, principal: Principal = Depends(current_principal)):
+        row = repo.get_case_row(case_id)
+        if row is None:
+            raise HTTPException(status_code=404, detail="Case not found")
+        try:
+            require_case_update_access(principal, row, body.assignee)
+            return repo.update_case(
+                case_id,
+                status=body.status,
+                assignee=body.assignee,
+                note=body.note,
+                version=body.version,
+                principal=principal,
+            )
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+        except RuntimeError as exc:
+            if str(exc) == "VERSION_CONFLICT":
+                raise HTTPException(status_code=409, detail="Case changed; reload and retry")
+            raise
+
+    @app.get("/api/v3/cases/{case_id}/brief", response_class=PlainTextResponse)
+    def case_brief(case_id: str, principal: Principal = Depends(current_principal)):
+        try:
+            require_action(principal, "cases:brief")
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        txt = repo.get_case_brief(case_id)
+        if txt is None:
+            raise HTTPException(status_code=404, detail="Case not found")
+        return txt
+
+    # --- Preventive Posting Gate ---
+    @app.get("/api/v3/posting-proposals")
+    def proposals(principal: Principal = Depends(current_principal)):
+        try:
+            require_action(principal, "proposals:read")
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        return repo.list_proposals()
+
+    @app.post("/api/v3/posting-proposals")
+    def propose(body: ProposalCreateRequest, principal: Principal = Depends(current_principal)):
+        try:
+            require_action(principal, "proposals:create")
+            return repo.submit_proposal(body.event_id, body.kind, body.amount_paisa, principal)
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+
+    @app.post("/api/v3/posting-proposals/{pid}/decision")
+    def decide(pid: str, body: ProposalDecisionRequest, principal: Principal = Depends(current_principal)):
+        try:
+            require_action(principal, "proposals:decide")
+            return repo.decide_proposal(pid, body.approve, body.note, principal)
+        except (PermissionDenied, PermissionError) as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+
+    # --- Safe CSV / JSON Exports ---
+    @app.get("/api/v3/export/{name}")
+    def export_safe(name: str, principal: Principal = Depends(current_principal)):
+        try:
+            require_action(principal, "exports:read")
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        if name not in ALLOWED_EXPORTS:
+            raise HTTPException(status_code=404, detail="Export not available")
+        target = (cfg.output_dir / name).resolve()
+        if target.parent != cfg.output_dir.resolve() or not target.is_file():
+            raise HTTPException(status_code=404, detail="Export not available")
+        if name.endswith(".csv"):
+            buf = io.StringIO()
+            writer = csv.writer(buf)
+            with target.open("r", encoding="utf-8", newline="") as fh:
+                for row in csv.reader(fh):
+                    writer.writerow([sanitize_csv_cell(c) for c in row])
+            return Response(
+                content=buf.getvalue(),
+                media_type="text/csv; charset=utf-8",
+                headers={"Content-Disposition": f'attachment; filename="{name}"'},
+            )
+        return Response(content=target.read_bytes(), media_type="application/json")
+
+    # --- Controls & ETL (Authenticated) ---
+    @app.get("/api/v3/controls/catalog")
+    def controls_catalog(principal: Principal = Depends(current_principal)):
+        try:
+            require_action(principal, "controls:read")
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        from dataclasses import asdict
+
+        return {"version": "2.0.0", "family_definitions": FAMILY_DEFINITIONS, "controls": [asdict(c) for c in CONTROL_CATALOG]}
+
+    @app.get("/api/v3/controls/analytics")
+    def controls_analytics(
+        family: str = "",
+        control_id: str = "",
+        start: str = "",
+        end: str = "",
+        region: str = "",
+        product: str = "",
+        channel: str = "",
+        principal: Principal = Depends(current_principal),
+    ):
+        try:
+            require_action(principal, "controls:read")
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        return get_control_analytics(
+            cfg.db_path, family=family, control_id=control_id, start=start, end=end, region=region, product=product, channel=channel
+        )
+
+    @app.get("/api/v3/etl/runs")
+    def etl_runs(principal: Principal = Depends(current_principal)):
+        try:
+            require_action(principal, "etl:read")
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        return get_etl_status(cfg.db_path)
+
+    return app
+
