@@ -136,7 +136,7 @@ export default function ApprovalsPage() {
               }}
               className="text-[11px] font-medium text-teal-700 hover:underline"
             >
-              Fill RA01-24 demo
+              Fill RA01-24 sample
             </button>
           </div>
           <form onSubmit={submitProposal} className="space-y-3 text-xs">

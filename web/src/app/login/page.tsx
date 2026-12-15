@@ -56,8 +56,8 @@ export default function LoginPage() {
             Integer-paisa telecom reconciliation, versioned controls, and maker-checker governance.
           </h2>
           <p className="mt-3 text-xs leading-relaxed text-slate-400">
-            Independent synthetic-data portfolio platform simulating 100,000 telecom usage events with
-            SQL Server 2025 parity, native Power BI TMDL reporting, leak-free fraud benchmarks, and
+            Telecom revenue assurance platform reconciling 100,000 rated events with SQL Server 2025
+            parity, native Power BI TMDL reporting, leak-free fraud benchmarks, and
             citation-verified investigation briefs.
           </p>
 
@@ -79,16 +79,13 @@ export default function LoginPage() {
           </div>
         </div>
         <div className="text-[11px] text-slate-500">
-          SYNTHETIC DATA ONLY · Not affiliated with JazzWorld · Local demonstration mode
+          RevenueGuard AI v3 · Exact Integer Paisa (PKR) · Local Sandbox
         </div>
       </div>
 
       {/* Right Sign-in Form */}
       <div className="flex items-center justify-center p-6 lg:col-span-7">
         <div className="w-full max-w-md rounded-md border border-slate-200 bg-white p-7 shadow-sm">
-          <div className="mb-3 inline-block rounded border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
-            SYNTHETIC DATA · LOCAL DEMO
-          </div>
           <h1 className="text-xl font-semibold text-slate-900">
             {mode === "setup" ? "Bootstrap Initial Admin" : "Sign in to Workspace"}
           </h1>

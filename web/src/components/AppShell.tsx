@@ -79,9 +79,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="flex h-8 w-8 items-center justify-center rounded bg-navy-900 text-xs font-bold text-teal-400">
               RG
             </div>
-            <span className="rounded border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
-              SYNTHETIC DATA · DEMO
-            </span>
+            <span className="text-xs font-medium text-slate-500">RevenueGuard AI v3</span>
           </div>
           <h1 className="text-lg font-semibold text-slate-900">RevenueGuard AI v3</h1>
           <p className="mt-1 text-xs leading-relaxed text-slate-600">
@@ -184,7 +182,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <ShieldCheck className="h-3.5 w-3.5" />
               <span className="font-semibold">RBAC & Audit Active</span>
             </div>
-            <p className="mt-1 leading-snug">Integer paisa · Synthetic ledger · No live writes</p>
+            <p className="mt-1 leading-snug">Integer paisa · Immutable ledgers · Audited writes</p>
           </div>
         )}
       </aside>
@@ -232,9 +230,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span>/</span>
               <span className="font-semibold text-slate-900">{currentItem?.label ?? "Overview"}</span>
             </div>
-            <span className="truncate rounded border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-amber-900">
-              SYNTHETIC DATA · NOT JAZZWORLD · DEMO
-            </span>
           </div>
           <div className="flex shrink-0 items-center gap-2.5 text-xs">
             <div className="hidden items-center gap-1.5 sm:flex">

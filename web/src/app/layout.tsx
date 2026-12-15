@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "RevenueGuard AI v3 | Enterprise Assurance Workbench",
-  description: "Synthetic-data telecom revenue assurance, risk analytics, and case governance workbench.",
+  description: "Telecom revenue assurance, risk analytics, and case governance workbench.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

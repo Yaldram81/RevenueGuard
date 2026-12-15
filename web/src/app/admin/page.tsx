@@ -86,7 +86,7 @@ export default function AdminPage() {
     <div className="space-y-4">
       <PageHeader
         title="Admin & User Management"
-        subtitle="Manage local demo principals and inspect server-enforced RBAC separation of duties."
+        subtitle="Manage local accounts and inspect server-enforced RBAC separation of duties."
         badge="admin:users"
         actions={
           <button

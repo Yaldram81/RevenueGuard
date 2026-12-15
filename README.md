@@ -20,10 +20,8 @@
 
 ---
 
-> [!IMPORTANT]
-> **Independent Synthetic-Data Portfolio Project** — Created by **Tanzeel Ur Rahman**. This repository is **not** a JazzWorld product, does not use real telecom CDRs or customer data, and is not a production-certified financial system. It simulates telecom usage, tariffs, billing, payments, partner commissions, and settlements from `2026-09-01` through `2026-12-14` under a strict single snapshot cutoff (`2026-12-15 00:00:00` exclusive).
->
-> **Core Financial Semantics:** All monetary math uses exact integer **paisa** (`100 paisa = PKR 1.00`), converted to `PKR` strictly at display/export boundaries. **Exposure families are non-additive** (never summed into a single grand total). Potential exposure is not confirmed recovery; ML risk scores are human triage signals, never automated customer blocks or confirmed fraud.
+> [!NOTE]
+> **Dataset & Accounting Semantics:** Built by **Tanzeel Ur Rahman** on an independently simulated telecom dataset (`100,000` rated events spanning `2026-09-01` through `2026-12-14`, exclusive snapshot cutoff `2026-12-15 00:00:00`). All monetary arithmetic uses exact integer **paisa** (`100 paisa = PKR 1.00`), converted to `PKR` strictly at display and export boundaries. **Exposure families are non-additive** (never summed into a single grand total). Potential exposure is not confirmed recovery, and ML risk scores are human triage signals rather than automated customer blocks.
 
 ---
 
@@ -72,7 +70,7 @@ flowchart LR
   end
 
   subgraph DB["3. Dual Verified Storage Engines"]
-    SQLITE["SQLite Demo Engine<br/>Controls RA01–RA16<br/>BEFORE UPDATE/DELETE Triggers"]
+    SQLITE["SQLite Local Engine<br/>Controls RA01–RA16<br/>BEFORE UPDATE/DELETE Triggers"]
     MSSQL["Microsoft SQL Server 2025<br/>Migrations 001–004 · T-SQL Procs<br/>INSTEAD OF Triggers · Row Parity"]
   end
 
@@ -157,9 +155,9 @@ All golden metrics are deterministic, verified row-by-row across SQLite, live SQ
 
 ## Dual Database Engine (SQLite + Live SQL Server 2025)
 
-RevenueGuard AI supports zero-config **SQLite demo mode** alongside verified **Microsoft SQL Server 2025 enterprise mode**:
+RevenueGuard AI supports zero-config **SQLite local mode** alongside verified **Microsoft SQL Server 2025 enterprise mode**:
 
-| Capability | SQLite Demo Mode | Live SQL Server 2025 Mode (`RG_DB_PROVIDER=sqlserver`) |
+| Capability | SQLite Local Mode | Live SQL Server 2025 Mode (`RG_DB_PROVIDER=sqlserver`) |
 |---|---|---|
 | Schema & Migrations | Auto-initialized `assurance.sqlite` | Versioned SHA-256 migrations `001`–`004` ([sqlserver/migrations/](sqlserver/migrations/)) |
 | Row-Level Golden Parity | Reference baseline (`100,000` / `8,304`) | **VERIFIED PASS** — `0` diffs across `100,000` recon rows & `8,304` exceptions |
@@ -266,7 +264,7 @@ Measured locally on Windows 11 (`Python 3.14.3`, `100,000` events / `8,304` exce
 ### 1. Zero-Install Offline Preview
 Open [static/dashboard.html](static/dashboard.html) directly in any browser — no server or dependencies required.
 
-### 2. Simple Local Full-Stack Demo (SQLite Mode — No Docker)
+### 2. Local Full-Stack Setup (SQLite Mode — No Docker)
 **Terminal 1 — Authenticated FastAPI v3 Backend (`127.0.0.1:8000`):**
 ```powershell
 pip install -r requirements.txt
@@ -369,7 +367,7 @@ RevenueGuard_v3/
 
 ## Explicit Scope Boundaries
 
-- **Synthetic Data Only:** Independently simulated telecom data; not validated on real operator CDRs, live billing systems, or real fraud labels.
+- **Simulated Dataset:** Evaluates independently generated telecom ledgers (`seed=42`, `100,000` events) rather than live carrier CDRs or external billing feeds.
 - **Database Integrity Boundary:** Both SQLite and SQL Server 2025 enforce append-only audit and correction-ledger triggers at the SQL/application layer; local triggers cannot prevent direct storage or `sa` tampering by a privileged host DBA.
 - **Browser Visual E2E:** `tsc --noEmit`, `next lint`, production `next build`, API contracts, and `13/13` production `next start` SSR/proxy checks all pass; interactive Playwright/Chrome DevTools visual automation was not executed locally (Playwright not installed / Chrome remote debugging disabled).
 - **Out-of-Scope External Services:** Docker Compose (omitted per project preference for simple native deployment), SSRS/SSIS/Oracle, live paid external LLM APIs, and 1M-event benchmarks on a 7.4 GB RAM workstation.
