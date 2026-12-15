@@ -1,0 +1,5 @@
+expression DataFolder = "F:\RevenueGuard_v3\bi\data" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 951e5aa6-edc9-42e1-be73-cd52f932ab86
+
+	annotation PBI_ResultType = Text
+

@@ -1,0 +1,91 @@
+table ExceptionDetail
+	lineageTag: 5c5e4224-ab1a-4841-b456-2bb994412a49
+
+	column date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 99f75394-1a9e-4afc-94ff-ed14589155bc
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column event_id
+		dataType: int64
+		lineageTag: 56520ccf-6e64-4c42-81f8-9f4f3164a30a
+		summarizeBy: none
+		sourceColumn: event_id
+
+	column control_id
+		dataType: string
+		lineageTag: da615731-b4d1-4f5e-8c3e-86124ee8b985
+		summarizeBy: none
+		sourceColumn: control_id
+
+	column control_name
+		dataType: string
+		lineageTag: cdc29221-1854-40d3-8594-cfd893cd2b92
+		summarizeBy: none
+		sourceColumn: control_name
+
+	column family
+		dataType: string
+		lineageTag: 6a031853-ffd4-4077-8d2b-bea46583d474
+		summarizeBy: none
+		sourceColumn: family
+
+	column exposure_paisa
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 77bd5201-79a3-4f7c-88a5-8b975ee723f2
+		summarizeBy: none
+		sourceColumn: exposure_paisa
+
+	column event_ts
+		dataType: dateTime
+		lineageTag: 8624131c-113b-4141-ad0a-5fdb41b927d1
+		summarizeBy: none
+		sourceColumn: event_ts
+
+	column region
+		dataType: string
+		lineageTag: 72c283d2-b6f1-44b2-a4b5-19b594b9c30a
+		summarizeBy: none
+		sourceColumn: region
+
+	column product
+		dataType: string
+		lineageTag: a9a6f32c-1e3c-4b65-be7b-54c9f26206ec
+		summarizeBy: none
+		sourceColumn: product
+
+	column channel
+		dataType: string
+		lineageTag: c74ab4a7-3656-4130-af75-f120c752f855
+		summarizeBy: none
+		sourceColumn: channel
+
+	column partner_id
+		dataType: int64
+		lineageTag: 5cc31bf6-87f8-470f-8944-daf03587f7b5
+		summarizeBy: none
+		sourceColumn: partner_id
+
+	column exposure_pkr
+		dataType: string
+		lineageTag: b5341019-2e56-4d82-9390-aa340cf0a061
+		summarizeBy: none
+		sourceColumn: exposure_pkr
+
+	partition ExceptionDetail = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\ExceptionDetail.csv"),[Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source,[PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"date", type date}, {"event_id", Int64.Type}, {"control_id", type text}, {"control_name", type text}, {"family", type text}, {"exposure_paisa", Int64.Type}, {"event_ts", type datetime}, {"region", type text}, {"product", type text}, {"channel", type text}, {"partner_id", Int64.Type}, {"exposure_pkr", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_NavigationStepName = Navigation
+

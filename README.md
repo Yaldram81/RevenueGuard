@@ -1,132 +1,62 @@
-# RevenueGuard AI v2.0
+# RevenueGuard AI (`v3.0.0-demo`)
 
-**Release upgrade:** see [v2 release evidence and run instructions](docs/v2_release.md). Start at `http://127.0.0.1:8000/enterprise` after running `python serve.py`. The original v1 snapshot and dashboard below remain unchanged. The new challenger is experimental and the original queue remains intact.
+**Telecom revenue assurance, risk analytics, and investigation governance workbench**
 
-- [Power BI import kit](bi/README.md)
-- [SQL Server migration kit](sqlserver/README.md)
-- [Excel reconciliation workbook](outputs/RevenueGuard_Reconciliation.xlsx)
+> **Disclaimer:** Independent synthetic-data portfolio project by Tanzeel Ur Rahman. Not a JazzWorld product, dataset, or production-certified financial system. Simulates 1 Sep–14 Dec 2026 (cutoff `2026-12-15 00:00:00` exclusive). All monetary values are integer paisa (`100 paisa = PKR 1`), converted to PKR only at display/export boundaries. Potential exposure is not confirmed recovery; fraud scores are triage signals, not confirmed fraud.
 
----
+![Native Power BI Executive Overview](docs/evidence/powerbi_overview.png)
 
-# RevenueGuard AI
+## Verified Golden Snapshot Results (`seed=42`, `100,000` events)
 
-**Telecom revenue assurance, risk analytics and investigation workbench**
-
-Independent portfolio project by Tanzeel Ur Rahman. Built using a synthetic telecom ledger; this is not a JazzWorld product, dataset or engagement. The snapshot simulates September 1–December 14, 2026. All monetary amounts are Pakistani rupees (PKR), represented internally as integer paisa. No real revenue recovery or confirmed fraud is claimed.
-
-![Assurance overview](docs/overview.png)
-
-## Quick start
-
-The package includes the full precomputed snapshot, a browser dashboard, a working local API, trained Isolation Forest and all source files. For an immediate preview, double-click `static/dashboard.html` in a browser. This works offline, including filters and read-only sample investigation evidence. No installation is necessary for the preview.
-
-For the **full investigation queue and persistent case updates**, open a terminal in the extracted project directory. Python 3.13 was used for the verified run; Python 3.11–3.13 with compatible pinned packages is recommended.
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python serve.py
-```
-
-On Linux/macOS, use `source .venv/bin/activate` instead. Open `http://127.0.0.1:8000` for the dashboard or `/docs` for OpenAPI. The local server is intentionally not exposed to the network. To stop it, press Ctrl+C. Do not expose it publicly without authentication, authorization and security hardening.
-
-### Reproduce the full experiment
-
-```bash
-python run_pipeline.py --events 100000 --seed 42 --output reproduced
-python build_dashboard.py --output reproduced
-python -m pytest -q
-```
-
-The shipped automated tests check the original `outputs` snapshot. To serve the reproduced snapshot, set `RG_OUTPUT=reproduced` (PowerShell: `$env:RG_OUTPUT='reproduced'`) before running `python serve.py`. Rebuild the dashboard for whichever snapshot you serve. A different seed or dataset size changes the figures; use the original seed for comparison. Existing databases are not silently overwritten. For a fresh default dashboard after reproducing, run `python build_dashboard.py --output outputs` and unset `RG_OUTPUT`.
-
-Optional browser smoke test: install Playwright and Chromium and run `python tests/browser_qa.py`; the test expects the shipped default snapshot. It uses `CHROMIUM_PATH` if set. The browser QA in the delivered build used Chromium.
-
-## Results (actual executed run)
-
-| Indicator | Value |
+| Indicator | Verified Value |
 |---|---:|
-| Source events | 100,000 |
-| Simulated customer accounts | 14,285 |
-| Business partners | 150 |
-| Expected charges | PKR 37,980,806.40 |
-| Potential revenue leakage (RA01 + RA02) | PKR 466,815.83 (1.2291% of expected charges) |
-| Customer overcharge (RA03 + RA04) | PKR 321,033.48 |
-| Overdue receivables (RA05) | PKR 858,588.65 |
-| Commission cost exposure (RA06 + RA07) | PKR 15,609.93 |
-| Partner settlement shortfall (RA08) | PKR 105,828.86 |
-| SQL exceptions | 8,304 across 8,103 unique source events |
-| Hybrid fraud review alerts | 969 (holdout only) |
-| Total case records | 9,273 |
+| Rated source events (`events`) | `100,000` (`14,285` customers, `150` partners) |
+| Expected charges | `PKR 37,980,806.40` (`3,798,080,640` paisa) |
+| Potential revenue leakage (`RA01 + RA02`) | `PKR 466,815.83` (`46,681,583` paisa · `1.2291%`) |
+| Customer overcharge (`RA03 + RA04`) | `PKR 321,033.48` (`1,198` flags) |
+| Overdue receivables (`RA05`) | `PKR 858,588.65` (`3,528` flags) |
+| Commission cost exposure (`RA06 + RA07`) | `PKR 15,609.93` (`956` flags) |
+| Partner settlement shortfall (`RA08`) | `PKR 105,828.86` (`700` flags) |
+| SQL control exceptions | `8,304` across `8,103` distinct events |
+| Operational Hybrid fraud alerts (holdout) | `969` (`27,669` test events, `495` planted positives) |
+| **SQL Server 2025 row-level parity** | **PASS** — `0` diffs across `100,000` recon rows & `8,304` exceptions |
+| **Native Power BI Desktop `.pbip` DAX QA** | **PASS** — exact match + `RA01` filter denominator invariance |
 
-**Do not add the risk family amounts together.** They represent different financial concepts and can overlap. Revenue leakage is an estimate of gross missing or underbilled charges; it is not realized recovery. An overdue balance may eventually be collected. Overbilling represents customer exposure, not missing revenue. Fraud alerts have no assigned monetary loss.
+**Do not sum exposure families together.** Each family measures a distinct financial concept that can overlap.
 
-## Architecture
+## Architecture Overview
 
 ```mermaid
 flowchart LR
-  A[Customers / partners] --> B[Usage event ledger]
-  T[Effective-dated tariffs] --> C[Independent expected charge]
-  B --> C
-  B --> D[Invoices and payments]
-  B --> E[Commissions and settlements]
-  C --> F[SQL reconciliation]
-  D --> F
-  E --> F
-  B --> G[Causal behavioral features]
-  G --> H[Rules and Isolation Forest]
-  F --> I[Case workbench]
-  H --> I
-  F --> J[Analyst KPIs and exports]
-  H --> J
-  I --> K[Persistent audit history]
+  SRC["Immutable Ledgers<br/>(events, tariffs, invoices, payments,<br/>commissions, settlements)"] --> ETL["Point-in-Time ETL<br/>revenueguard/etl.py<br/>Staging · Quarantine · Watermarks"]
+  ETL --> SQLITE["SQLite Demo Store<br/>+ Controls RA01–RA16"]
+  ETL --> MSSQL["SQL Server 2025 Verified Parity<br/>sqlserver/migrations/ + T-SQL Procs"]
+  SQLITE --> PBI["Native Power BI (.pbip / TMDL)<br/>+ Formula-Verified Excel Pack"]
+  SQLITE --> API["Authenticated FastAPI v3<br/>Sessions · CSRF · RBAC · Governance<br/>Simulated Correction Ledger · Grounded Copilot"]
+  API --> WEB["Next.js Enterprise UI (web/)<br/>+ Offline Fallback (static/dashboard.html)"]
 ```
 
-- **Data layer:** normalized SQLite ledgers, constrained integer values and foreign keys, indexed source keys, effective-dated tariffs, independent simulator labels kept outside the operational database.
-- **Assurance:** aggregate invoices, payments and commissions before joining to event records; avoid multiplying money via one-to-many joins. Independently rate usage and calculate retail commissions from the applicable tariff. Materialize one reconciliation row per source event.
-- **ML:** chronological training, calibration and holdout; rules baseline, Isolation Forest and a predeclared 70/30 percentile hybrid and equal-review-budget comparison. Training uses unlabeled data; scenario labels are for evaluation only.
-- **Operations:** queryable investigation queue, status/owner filters, source evidence and postings, notes, guarded state transitions, optimistic locking, append-only history enforced by database triggers. Actor names are self-reported, not authenticated.
-- **BI:** date, product and region filters; trend visualization, control registry, leakage decomposition, precision-recall curves, case details, downloadable CSV exports. See `docs/power_bi.md` for native Power BI reconstruction.
+## Quick Start (Simple Local Deployment — No Docker)
 
-## Fraud experiment
+1. **Offline preview (zero install):** open `static/dashboard.html` in any browser.
+2. **Authenticated v3 API (local-only `127.0.0.1:8000`):**
+   ```powershell
+   .\scripts\deploy_local.ps1
+   ```
+   Open `http://127.0.0.1:8000/docs` for OpenAPI, or run `python serve.py` for the v2 reference workbench (`/enterprise`).
+3. **Native Power BI Desktop:** open [RevenueGuard.pbip](bi/RevenueGuard.pbip) in Power BI Desktop on Windows (see [bi/README.md](bi/README.md)).
+4. **Live SQL Server 2025 migration & parity:** see [sqlserver/README.md](sqlserver/README.md).
+5. **Scheduled CSV/XLSX reporting packs:** see [docs/reporting_runbook.md](docs/reporting_runbook.md).
 
-| Model | Frozen threshold alerts | Precision | Recall | Average precision | ROC AUC |
-|---|---:|---:|---:|---:|---:|
-| Rules | 263 | 45.6% | 24.2% | 0.238 | 0.754 |
-| Isolation Forest | 1,056 | 15.1% | 32.1% | 0.165 | 0.741 |
-| Hybrid | 969 | 18.6% | 36.4% | 0.262 | 0.762 |
+## Key Documentation & Portfolio Artifacts
+- [Release Acceptance Matrix (`v3.0.0-demo`)](docs/release/acceptance-matrix.md) — exact `PASS` / `BLOCKED` / `NOT RUN` status for all 12 phases
+- [3–5 Minute Demo Script](docs/release/demo_script.md)
+- [1-Page Technical Case Study & CV Entry](docs/release/technical_case_study.md)
+- [10 Technical Interview Q&As](docs/release/interview_qa.md)
+- [Architecture](docs/implementation/architecture.md) · [Baseline Audit](docs/implementation/baseline.md) · [SQL Server 2025 Parity](docs/implementation/phase-01.md) · [Power BI Native Pack](docs/implementation/phase-02.md) · [RBAC & Threat Model](docs/implementation/phase-05.md) · [ML Governance](docs/implementation/phase-08.md)
 
-The holdout comprises 27,669 events and 495 planted fraud positives (1.79% prevalence). The hybrid flagged 180 true positives and 789 false positives, while missing 315 positives. It is not reliable enough to automatically block customers. In a retrospective comparison at the same 691-review budget, hybrid precision/recall was 24.0%/33.5%, rules 21.1%/29.5%, and Isolation Forest 18.5%/25.9%. Rule score ties reduce the frozen-threshold baseline alert count; the equal-budget comparison breaks ties by chronological order, and is not an operational threshold. Read `docs/model_card.md` for limitations and drift.
-
-![Fraud evaluation](docs/fraud.png)
-
-## Repository map
-
-| Path | Content |
-|---|---|
-| `revenueguard/generate.py` | Reproducible independent ledger simulator |
-| `revenueguard/database.py` | Schema, integrity constraints, case seed and audit triggers |
-| `sql/controls.sql` | Executed SQLite financial controls |
-| `sql/sql_server_reference.sql` | Illustrative T-SQL port (not executed on SQL Server) |
-| `sql/analyst_queries.sql` | Executable analyst reconciliation and KPI queries |
-| `revenueguard/fraud.py` | Causal features, rules, Isolation Forest, calibration, metrics |
-| `run_pipeline.py` | End-to-end CLI |
-| `serve.py` | FastAPI application and investigation endpoints |
-| `static/dashboard.html` | Self-contained read-only preview |
-| `build_dashboard.py` | Build preview from actual output files |
-| `outputs/assurance.sqlite` | 100,000-event source and control database |
-| `outputs/*.csv`, `*.csv.gz` | BI data, model scores and evaluation labels |
-| `outputs/summary.json` | All computed metrics, split and control verification |
-| `outputs/isolation_forest.joblib` | Fitted preprocessing and model (load only trusted artifacts) |
-| `outputs/manifest.json` | SHA-256 checksums of original snapshot artifacts |
-| `tests/` | Automated API/database/metric and browser verification |
-| `docs/` | Methods, BI, investigation playbook, screenshots |
-
-## Relevance to business assurance
-
-RevenueGuard demonstrates source-to-bill completeness, tariff accuracy, duplicate detection, collections reconciliation, partner settlement checks, controls documentation, anomaly investigation and stakeholder-ready reporting. The implementation is inspired by public guidance from [TM Forum Revenue Assurance](https://www.tmforum.org/revenue-assurance/) and [AWS's telecom assurance framework](https://aws.amazon.com/blogs/industries/revolutionizing-telecom-revenue-assurance-the-aws-ai-driven-framework-for-next-generation-solutions/). [Oracle NetSuite's telecom revenue leakage overview](https://www.netsuite.com/portal/resource/articles/accounting/revenue-leakage-telecom.shtml) also informed the separation of pricing and billing risk. These are conceptual references, not a claim of standards certification or access to proprietary frameworks.
-
-## Scope and limitations
-
-A runnable, tested **portfolio prototype**, not production-certified finance software. Assumes one original invoice per event, one retail commission obligation per event, and one approved settlement per eligible retail event. Excludes refunds, taxes, bundle allocations, partial billing cycles, regulatory accounting, complex contractual settlements, streaming ingestion and identity integration. The deterministic controls perfectly match the injected eligible anomalies by construction, not through external validation. Production would require independent source controls, financial sign-off, real-world labeled and unlabeled data, maker-checker approval, IAM, monitoring, validated financial definitions, SLAs, load/security testing and a formal recovery ledger. The project uses SQLite; a SQL Server query port and Power BI instructions are included, but neither enterprise SQL Server nor Power BI Desktop was available to run here.
+## Explicit Exclusions & Known Limitations
+- **Synthetic data only:** Not validated on real telecom CDRs, real billing systems, or real fraud labels.
+- **SQLite demo runtime:** Full mutable app CRUD runs on SQLite (`SQLServerProvider` is explicitly gated pending workflow-schema SQL Server CRUD tests; SQL Server 2025 parity covers all immutable source tables, reconciliation views, and reporting procedures).
+- **Frontend build & E2E (`web/`):** `tsc --noEmit`, `next lint`, webpack compilation, and backend API contract tests pass; `next build` worker finalization hit local Windows RAM pressure and Playwright E2E is **NOT RUN**.
+- **Excluded external services:** Docker Compose (omitted per user preference), SSRS/SSIS/Oracle, live external LLM providers, remote GitHub Actions execution, and 1M-event benchmarks were **NOT RUN**.

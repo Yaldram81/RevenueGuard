@@ -1,0 +1,19 @@
+table Channel
+	lineageTag: bb915218-5767-4eb7-b263-2a8fea911156
+
+	column channel
+		dataType: string
+		lineageTag: 60251473-9d8c-4eb5-82ff-71bd3b462344
+		summarizeBy: none
+		sourceColumn: channel
+
+	partition Channel = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\Channel.csv"),[Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source,[PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"channel", type text}}, "en-US")
+				in
+				    Typed
+

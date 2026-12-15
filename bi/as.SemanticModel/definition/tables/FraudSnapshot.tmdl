@@ -1,0 +1,154 @@
+table FraudSnapshot
+	lineageTag: 67ca0e0a-cf66-4466-ab61-4c0e6eef23e0
+
+	column model
+		dataType: string
+		lineageTag: 5382ea7d-5310-4fcb-8784-06de15148bd8
+		summarizeBy: none
+		sourceColumn: model
+
+	column n
+		dataType: string
+		lineageTag: a48fe3e8-0bb7-44af-aa20-e0991e2bc871
+		summarizeBy: none
+		sourceColumn: n
+
+	column positives
+		dataType: int64
+		formatString: #,##0
+		lineageTag: a01c311a-b245-40d3-8b14-7990e1736102
+		summarizeBy: none
+		sourceColumn: positives
+
+	column alerts
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 8b04aac0-2438-43fe-b083-7db341dd0809
+		summarizeBy: none
+		sourceColumn: alerts
+
+	column precision
+		dataType: double
+		formatString: 0.0%
+		lineageTag: ccf6d6c2-08b1-4b2b-9f61-89986c4fb085
+		summarizeBy: none
+		sourceColumn: precision
+
+	column recall
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 4f278b7f-f3a0-424c-ad99-fe947b1ec04b
+		summarizeBy: none
+		sourceColumn: recall
+
+	column f1
+		dataType: double
+		formatString: 0.000
+		lineageTag: 9cf8b5b7-4a36-4834-8e52-e23b6bbe1d15
+		summarizeBy: none
+		sourceColumn: f1
+
+	column false_positive_rate
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 0e6978ec-8391-4f42-9fc6-5d6aefbd2110
+		summarizeBy: none
+		sourceColumn: false_positive_rate
+
+	column average_precision
+		dataType: double
+		formatString: 0.000
+		lineageTag: 25b85a85-454b-4f29-9e04-e419cc7e1326
+		summarizeBy: none
+		sourceColumn: average_precision
+
+	column roc_auc
+		dataType: double
+		formatString: 0.000
+		lineageTag: 91b50373-67cf-4ce3-b504-52c231404d99
+		summarizeBy: none
+		sourceColumn: roc_auc
+
+	column tp
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 07e233c8-e14f-41a0-87c0-4062eb6dafa0
+		summarizeBy: none
+		sourceColumn: tp
+
+	column fp
+		dataType: int64
+		formatString: #,##0
+		lineageTag: af53d574-6cd4-4b37-a5bd-2f38663d10c3
+		summarizeBy: none
+		sourceColumn: fp
+
+	column tn
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 05d827b6-912e-44bf-bd09-3059af295168
+		summarizeBy: none
+		sourceColumn: tn
+
+	column fn
+		dataType: int64
+		formatString: #,##0
+		lineageTag: df65dcac-4501-45d7-a1de-d7c19d339719
+		summarizeBy: none
+		sourceColumn: fn
+
+	column threshold
+		dataType: double
+		formatString: 0.000
+		lineageTag: c916fc56-60d7-4a61-ba68-8ec12d9d92d6
+		summarizeBy: none
+		sourceColumn: threshold
+
+	column validation_alert_rate
+		dataType: double
+		formatString: 0.0%
+		lineageTag: f5a978da-6358-4fce-a2ee-a7a3488224f2
+		summarizeBy: none
+		sourceColumn: validation_alert_rate
+
+	column test_alert_rate
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 375dc4e6-426c-41d1-bfe6-bf07cadac7af
+		summarizeBy: none
+		sourceColumn: test_alert_rate
+
+	column split_test_events
+		dataType: string
+		lineageTag: 2961e33a-1a2c-4fe5-a173-e3fc099b2556
+		summarizeBy: none
+		sourceColumn: split_test_events
+
+	column target_alert_rate
+		dataType: string
+		lineageTag: 93735668-53fd-41c6-bddc-7781aad3dfcc
+		summarizeBy: none
+		sourceColumn: target_alert_rate
+
+	column operational_model
+		dataType: string
+		lineageTag: fc28082c-21ba-4212-bd17-57101a59aa07
+		summarizeBy: none
+		sourceColumn: operational_model
+
+	column model_version
+		dataType: string
+		lineageTag: ea338ab3-5dfa-4963-bdf3-ed242c4c388f
+		summarizeBy: none
+		sourceColumn: model_version
+
+	partition FraudSnapshot = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\FraudSnapshot.csv"),[Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source,[PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"model", type text}, {"n", type text}, {"positives", Int64.Type}, {"alerts", Int64.Type}, {"precision", type number}, {"recall", type number}, {"f1", type number}, {"false_positive_rate", type number}, {"average_precision", type number}, {"roc_auc", type number}, {"tp", Int64.Type}, {"fp", Int64.Type}, {"tn", Int64.Type}, {"fn", Int64.Type}, {"threshold", type number}, {"validation_alert_rate", type number}, {"test_alert_rate", type number}, {"split_test_events", type text}, {"target_alert_rate", type text}, {"operational_model", type text}, {"model_version", type text}}, "en-US")
+				in
+				    Typed
+

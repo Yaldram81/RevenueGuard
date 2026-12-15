@@ -1,0 +1,61 @@
+table Transactions
+	lineageTag: d53a341d-3433-4a08-96e4-448176dee19e
+
+	column date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 399cde37-2386-4709-ad6d-45d96a661ba0
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column region
+		dataType: string
+		lineageTag: 1447846d-35ba-49c8-903a-f8bd0e71d708
+		summarizeBy: none
+		sourceColumn: region
+
+	column product
+		dataType: string
+		lineageTag: 419dd007-3ad6-4eef-84cb-1a61bf5bcace
+		summarizeBy: none
+		sourceColumn: product
+
+	column channel
+		dataType: string
+		lineageTag: 8ba8ab57-4a0b-4d05-b25b-a8fe91795ee5
+		summarizeBy: none
+		sourceColumn: channel
+
+	column events
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 273f5543-a487-4acd-9f64-6e12e6cab4b5
+		summarizeBy: none
+		sourceColumn: events
+
+	column expected_paisa
+		dataType: int64
+		formatString: #,##0
+		lineageTag: d9ded9ae-f75b-4102-bee1-97db088aa3f4
+		summarizeBy: none
+		sourceColumn: expected_paisa
+
+	column primary_billed_paisa
+		dataType: int64
+		formatString: #,##0
+		lineageTag: b984c692-dc27-4e61-ae28-045a3d5854f6
+		summarizeBy: none
+		sourceColumn: primary_billed_paisa
+
+	partition Transactions = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\Transactions.csv"),[Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source,[PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"date", type date}, {"region", type text}, {"product", type text}, {"channel", type text}, {"events", Int64.Type}, {"expected_paisa", Int64.Type}, {"primary_billed_paisa", Int64.Type}}, "en-US")
+				in
+				    Typed
+

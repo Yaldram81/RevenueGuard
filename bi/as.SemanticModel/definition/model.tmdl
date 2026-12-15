@@ -1,0 +1,29 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-PK
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_ProTooling = ["DevMode","TMDLView_Desktop","DaxQueryView_Desktop"]
+
+annotation PBI_QueryOrder = ["DataFolder","Transactions","Exceptions","ExceptionDetail","Date","Region","Product","Channel","Control","Partner","FraudSnapshot","_Measures"]
+
+ref table Transactions
+ref table Exceptions
+ref table ExceptionDetail
+ref table Date
+ref table Region
+ref table Product
+ref table Channel
+ref table Control
+ref table Partner
+ref table FraudSnapshot
+ref table _Measures
+
+ref cultureInfo en-US
+

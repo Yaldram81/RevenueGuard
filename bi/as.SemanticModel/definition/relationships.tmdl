@@ -1,0 +1,60 @@
+relationship rel_date_tx
+	fromColumn: Transactions.date
+	toColumn: Date.date
+
+relationship rel_date_ex
+	fromColumn: Exceptions.date
+	toColumn: Date.date
+
+relationship rel_date_exd
+	fromColumn: ExceptionDetail.date
+	toColumn: Date.date
+
+relationship rel_region_tx
+	fromColumn: Transactions.region
+	toColumn: Region.region
+
+relationship rel_region_ex
+	fromColumn: Exceptions.region
+	toColumn: Region.region
+
+relationship rel_region_exd
+	fromColumn: ExceptionDetail.region
+	toColumn: Region.region
+
+relationship rel_product_tx
+	fromColumn: Transactions.product
+	toColumn: Product.product
+
+relationship rel_product_ex
+	fromColumn: Exceptions.product
+	toColumn: Product.product
+
+relationship rel_product_exd
+	fromColumn: ExceptionDetail.product
+	toColumn: Product.product
+
+relationship rel_channel_tx
+	fromColumn: Transactions.channel
+	toColumn: Channel.channel
+
+relationship rel_channel_ex
+	fromColumn: Exceptions.channel
+	toColumn: Channel.channel
+
+relationship rel_channel_exd
+	fromColumn: ExceptionDetail.channel
+	toColumn: Channel.channel
+
+relationship rel_control_ex
+	fromColumn: Exceptions.control_id
+	toColumn: Control.control_id
+
+relationship rel_control_exd
+	fromColumn: ExceptionDetail.control_id
+	toColumn: Control.control_id
+
+relationship rel_partner_exd
+	fromColumn: ExceptionDetail.partner_id
+	toColumn: Partner.partner_id
+

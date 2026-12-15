@@ -1,0 +1,63 @@
+table _Measures
+	lineageTag: e7ec4656-b46d-4268-9b0e-e5978c7e6fee
+
+	measure 'Rated Events' = COALESCE(SUM(Transactions[events]), 0)
+		formatString: #,##0
+		lineageTag: 4a4396e6-dadd-4345-9fe6-bf373a5da8c8
+
+	measure 'Expected Charges PKR' = DIVIDE(COALESCE(SUM(Transactions[expected_paisa]), 0), 100)
+		formatString: "PKR "#,##0.00
+		lineageTag: 9a5adc32-eac5-4aa8-9ba8-c67005aac525
+
+	measure 'Primary Billed PKR' = DIVIDE(COALESCE(SUM(Transactions[primary_billed_paisa]), 0), 100)
+		formatString: "PKR "#,##0.00
+		lineageTag: 46398ade-99f4-4873-8a5b-9ae5b03ff1e4
+
+	measure 'Control Exceptions' = COALESCE(SUM(Exceptions[count]), 0)
+		formatString: #,##0
+		lineageTag: 0b318b8a-81a5-439d-971c-3b3e86754eb1
+
+	measure 'Potential Leakage PKR' = CALCULATE(DIVIDE(COALESCE(SUM(Exceptions[exposure_paisa]), 0), 100), Exceptions[family] = "Revenue leakage")
+		formatString: "PKR "#,##0.00
+		lineageTag: ab44ca95-f58d-428f-97d5-504d22b68039
+
+	measure 'Leakage Rate' = DIVIDE(CALCULATE(DIVIDE(COALESCE(SUM(Exceptions[exposure_paisa]), 0), 100), Exceptions[family] = "Revenue leakage"), DIVIDE(COALESCE(SUM(Transactions[expected_paisa]), 0), 100), 0)
+		formatString: 0.00%
+		lineageTag: c1bd569e-b900-4a90-9693-fa5eaf096e5c
+
+	measure 'Overdue Receivable PKR' = CALCULATE(DIVIDE(COALESCE(SUM(Exceptions[exposure_paisa]), 0), 100), Exceptions[family] = "Overdue receivable")
+		formatString: "PKR "#,##0.00
+		lineageTag: 13e07408-e899-43c7-8c72-645740cbc1b5
+
+	measure 'Customer Overcharge PKR' = CALCULATE(DIVIDE(COALESCE(SUM(Exceptions[exposure_paisa]), 0), 100), Exceptions[family] = "Customer overcharge")
+		formatString: "PKR "#,##0.00
+		lineageTag: 7342f1d4-87d0-4d50-94b9-787aae951cf1
+
+	measure 'Commission Cost PKR' = CALCULATE(DIVIDE(COALESCE(SUM(Exceptions[exposure_paisa]), 0), 100), Exceptions[family] = "Commission cost")
+		formatString: "PKR "#,##0.00
+		lineageTag: f71c8b10-8913-4a57-8ed3-8c53c95febe1
+
+	measure 'Settlement Shortfall PKR' = CALCULATE(DIVIDE(COALESCE(SUM(Exceptions[exposure_paisa]), 0), 100), Exceptions[family] = "Partner settlement")
+		formatString: "PKR "#,##0.00
+		lineageTag: 6bbf4c6a-d8cd-41f1-a847-4b0025f68907
+
+	measure 'Detail Exposure PKR' = DIVIDE(COALESCE(SUM(ExceptionDetail[exposure_paisa]), 0), 100)
+		formatString: "PKR "#,##0.00
+		lineageTag: 82090644-a786-4c40-9c28-b247ab413ec3
+
+	measure 'Snapshot Banner' = "SYNTHETIC DATA · As of 2026-12-15 (exclusive) · Seed 42 · Exposure families must not be summed"
+		lineageTag: 2f5f576a-6aa6-4e07-bacd-dfa3cc25d831
+
+	column Placeholder
+		dataType: string
+		isHidden
+		lineageTag: 5ea02b9a-01a2-4477-bec2-f7e454bcb33c
+		summarizeBy: none
+		sourceColumn: Placeholder
+
+		annotation SummarizationSetBy = Automatic
+
+	partition _Measures = m
+		mode: import
+		source = let Source = Table.FromRows({{1}}, {"Placeholder"}) in Source
+

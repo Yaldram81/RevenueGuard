@@ -1,0 +1,221 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "f8db0a3d82119b42b7d9",
+  "position": {
+    "x": 10,
+    "y": 0,
+    "z": 0,
+    "height": 280,
+    "width": 280,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "clusteredColumnChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": []
+        },
+        "Tooltips": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Snapshot Banner"
+                }
+              },
+              "queryRef": "_Measures.Snapshot Banner",
+              "nativeQueryRef": "Snapshot Banner"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Rated Events"
+                }
+              },
+              "queryRef": "_Measures.Rated Events",
+              "nativeQueryRef": "Rated Events"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Potential Leakage PKR"
+                }
+              },
+              "queryRef": "_Measures.Potential Leakage PKR",
+              "nativeQueryRef": "Potential Leakage PKR"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Expected Charges PKR"
+                }
+              },
+              "queryRef": "_Measures.Expected Charges PKR",
+              "nativeQueryRef": "Expected Charges PKR"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Leakage Rate"
+                }
+              },
+              "queryRef": "_Measures.Leakage Rate",
+              "nativeQueryRef": "Leakage Rate"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Control Exceptions"
+                }
+              },
+              "queryRef": "_Measures.Control Exceptions",
+              "nativeQueryRef": "Control Exceptions"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "_Measures"
+                  }
+                },
+                "Property": "Rated Events"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "955e1dbfce8ecf7c188c",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "_Measures"
+              }
+            },
+            "Property": "Snapshot Banner"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "ac8b80b0e9686bfe9d6a",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "_Measures"
+              }
+            },
+            "Property": "Rated Events"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "da72ad440b16127e90bf",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "_Measures"
+              }
+            },
+            "Property": "Potential Leakage PKR"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "81290400822249f6573a",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "_Measures"
+              }
+            },
+            "Property": "Expected Charges PKR"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "32a5384edb9ec0a02c3e",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "_Measures"
+              }
+            },
+            "Property": "Leakage Rate"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "23bbdd5c1e65f749afcb",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "_Measures"
+              }
+            },
+            "Property": "Control Exceptions"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
+  }
+}

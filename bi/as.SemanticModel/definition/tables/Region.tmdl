@@ -1,0 +1,19 @@
+table Region
+	lineageTag: 000084f9-36ac-4d4a-9baf-b894ab109af7
+
+	column region
+		dataType: string
+		lineageTag: 1bd0791e-b55a-4b15-9d04-c589d9005b82
+		summarizeBy: none
+		sourceColumn: region
+
+	partition Region = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\Region.csv"),[Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source,[PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"region", type text}}, "en-US")
+				in
+				    Typed
+

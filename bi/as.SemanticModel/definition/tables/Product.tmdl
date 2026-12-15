@@ -1,0 +1,19 @@
+table Product
+	lineageTag: c2f6816f-3362-4316-af75-48ab175d7246
+
+	column product
+		dataType: string
+		lineageTag: f3179a54-f6be-4708-af2d-e0a580408bff
+		summarizeBy: none
+		sourceColumn: product
+
+	partition Product = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\Product.csv"),[Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source,[PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"product", type text}}, "en-US")
+				in
+				    Typed
+

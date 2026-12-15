@@ -22,3 +22,7 @@ node_modules/
 .next/
 dist/
 build/
+**/.pbi/cache.abf
+**/.pbi/localSettings.json
+**/.pbi/unappliedChanges.json
+web/tsconfig.tsbuildinfo

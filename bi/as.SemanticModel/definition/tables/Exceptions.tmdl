@@ -1,0 +1,66 @@
+table Exceptions
+	lineageTag: ece68b9d-e8d5-4e87-95d4-2180e31e418b
+
+	column date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 2f852556-02d7-4998-b5b0-cc0f6542c432
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column region
+		dataType: string
+		lineageTag: 19771ca8-0b6c-4563-b4bb-1d6b8e1c9361
+		summarizeBy: none
+		sourceColumn: region
+
+	column product
+		dataType: string
+		lineageTag: 34cdb794-3515-4671-90d6-6725a69f46ab
+		summarizeBy: none
+		sourceColumn: product
+
+	column channel
+		dataType: string
+		lineageTag: 9896ac09-5cdf-4c64-94ca-32112a57b802
+		summarizeBy: none
+		sourceColumn: channel
+
+	column control_id
+		dataType: string
+		lineageTag: be79eb83-f6a8-49f3-9c57-a96143a8bc6e
+		summarizeBy: none
+		sourceColumn: control_id
+
+	column family
+		dataType: string
+		lineageTag: 5553576e-0997-4dba-b69d-9d1601bd4cf9
+		summarizeBy: none
+		sourceColumn: family
+
+	column count
+		dataType: int64
+		formatString: #,##0
+		lineageTag: bb93e27b-f543-4e15-a4fc-99abaf14d071
+		summarizeBy: none
+		sourceColumn: count
+
+	column exposure_paisa
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 57692e89-3925-4f8b-bff8-63644b41fe59
+		summarizeBy: none
+		sourceColumn: exposure_paisa
+
+	partition Exceptions = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\Exceptions.csv"),[Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source,[PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"date", type date}, {"region", type text}, {"product", type text}, {"channel", type text}, {"control_id", type text}, {"family", type text}, {"count", Int64.Type}, {"exposure_paisa", Int64.Type}}, "en-US")
+				in
+				    Typed
+

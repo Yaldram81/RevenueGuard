@@ -1,0 +1,48 @@
+createOrReplace
+
+	table _Measures
+		measure 'Rated Events' = COALESCE(SUM(Transactions[events]), 0)
+			formatString: #,##0
+
+		measure 'Expected Charges PKR' = DIVIDE(COALESCE(SUM(Transactions[expected_paisa]), 0), 100)
+			formatString: "PKR "#,##0.00
+
+		measure 'Primary Billed PKR' = DIVIDE(COALESCE(SUM(Transactions[primary_billed_paisa]), 0), 100)
+			formatString: "PKR "#,##0.00
+
+		measure 'Control Exceptions' = COALESCE(SUM(Exceptions[count]), 0)
+			formatString: #,##0
+
+		measure 'Potential Leakage PKR' = CALCULATE(DIVIDE(COALESCE(SUM(Exceptions[exposure_paisa]), 0), 100), Exceptions[family] = "Revenue leakage")
+			formatString: "PKR "#,##0.00
+
+		measure 'Leakage Rate' = DIVIDE(CALCULATE(DIVIDE(COALESCE(SUM(Exceptions[exposure_paisa]), 0), 100), Exceptions[family] = "Revenue leakage"), DIVIDE(COALESCE(SUM(Transactions[expected_paisa]), 0), 100), 0)
+			formatString: 0.00%
+
+		measure 'Overdue Receivable PKR' = CALCULATE(DIVIDE(COALESCE(SUM(Exceptions[exposure_paisa]), 0), 100), Exceptions[family] = "Overdue receivable")
+			formatString: "PKR "#,##0.00
+
+		measure 'Customer Overcharge PKR' = CALCULATE(DIVIDE(COALESCE(SUM(Exceptions[exposure_paisa]), 0), 100), Exceptions[family] = "Customer overcharge")
+			formatString: "PKR "#,##0.00
+
+		measure 'Commission Cost PKR' = CALCULATE(DIVIDE(COALESCE(SUM(Exceptions[exposure_paisa]), 0), 100), Exceptions[family] = "Commission cost")
+			formatString: "PKR "#,##0.00
+
+		measure 'Settlement Shortfall PKR' = CALCULATE(DIVIDE(COALESCE(SUM(Exceptions[exposure_paisa]), 0), 100), Exceptions[family] = "Partner settlement")
+			formatString: "PKR "#,##0.00
+
+		measure 'Detail Exposure PKR' = DIVIDE(COALESCE(SUM(ExceptionDetail[exposure_paisa]), 0), 100)
+			formatString: "PKR "#,##0.00
+
+		measure 'Snapshot Banner' = "SYNTHETIC DATA · As of 2026-12-15 (exclusive) · Seed 42 · Exposure families must not be summed"
+
+		column Placeholder
+			dataType: int64
+			isHidden
+			sourceColumn: Placeholder
+
+		partition _Measures = m
+			mode: import
+			source =
+				let Source = Table.FromRows({{1}}, {"Placeholder"}) in Source
+

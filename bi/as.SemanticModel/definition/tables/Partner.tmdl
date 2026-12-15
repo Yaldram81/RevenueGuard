@@ -1,0 +1,25 @@
+table Partner
+	lineageTag: 6d5946ae-beb7-4dcb-8c1d-607341f7925d
+
+	column partner_id
+		dataType: int64
+		lineageTag: 47933d99-fbc6-4618-a85b-2107cb716ae8
+		summarizeBy: none
+		sourceColumn: partner_id
+
+	column region
+		dataType: string
+		lineageTag: 3852e394-3aa2-47c0-bf13-737fdb8f0919
+		summarizeBy: none
+		sourceColumn: region
+
+	partition Partner = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\Partner.csv"),[Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source,[PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"partner_id", Int64.Type}, {"region", type text}}, "en-US")
+				in
+				    Typed
+

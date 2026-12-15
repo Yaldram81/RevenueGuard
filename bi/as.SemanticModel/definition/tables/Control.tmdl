@@ -1,0 +1,25 @@
+table Control
+	lineageTag: 045adcda-5bb9-4501-aa7d-8ef01c29d4f1
+
+	column control_id
+		dataType: string
+		lineageTag: 6139df74-ec1a-40da-92c9-94969d2c4eac
+		summarizeBy: none
+		sourceColumn: control_id
+
+	column family
+		dataType: string
+		lineageTag: 829b36bf-b74e-47bf-a543-2bd1d51b664a
+		summarizeBy: none
+		sourceColumn: family
+
+	partition Control = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\Control.csv"),[Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source,[PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"control_id", type text}, {"family", type text}}, "en-US")
+				in
+				    Typed
+
