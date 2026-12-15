@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse, FileResponse, PlainTextResponse
 from enterprise.gate import Proposal, Decision, submit, decide, listing
 from enterprise.report import brief
 from pydantic import BaseModel, Field
+from revenueguard.controls import CONTROL_CATALOG, FAMILY_DEFINITIONS, get_control_analytics
 from revenueguard.database import connect
 from revenueguard.etl import get_etl_status
 ROOT=Path(__file__).resolve().parent
@@ -32,6 +33,22 @@ def etl_health():
 @app.get('/api/etl/runs')
 def etl_runs():
     return get_etl_status(DB)
+@app.get('/api/controls/catalog')
+def controls_catalog():
+    from dataclasses import asdict
+    return {'version':'2.0.0','family_definitions':FAMILY_DEFINITIONS,'controls':[asdict(c) for c in CONTROL_CATALOG]}
+@app.get('/api/controls/runs')
+def controls_runs():
+    with connect(DB) as c:
+        if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='control_runs'").fetchone() is None:
+            return {'initialized':False,'runs':[]}
+        runs=[dict(r) for r in c.execute('SELECT * FROM control_runs ORDER BY started_at DESC LIMIT 25').fetchall()]
+        for r in runs:
+            r['stats']=[dict(s) for s in c.execute('SELECT * FROM control_run_stats WHERE run_id=? ORDER BY control_id',(r['run_id'],)).fetchall()]
+        return {'initialized':True,'runs':runs}
+@app.get('/api/controls/analytics')
+def controls_analytics(family:str='',control_id:str='',start:str='',end:str='',region:str='',product:str='',channel:str=''):
+    return get_control_analytics(DB,family=family,control_id=control_id,start=start,end=end,region=region,product=product,channel=channel)
 @app.get('/api/cases')
 def cases(status:str='',category:str='',region:str='',product:str='',start:str='',end:str='',q:str='',limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0)):
     where=[]; args=[]
