@@ -1,0 +1,50 @@
+// RevenueGuard AI — DAX QA Verification Queries (run in Power BI Desktop DAX Query View)
+
+// 1. Golden Top-Line Reconciliation Check
+// Expected: Rated Events = 100000, Control Exceptions = 8304,
+//           Expected Charges PKR = 37980806.40, Potential Leakage PKR = 466815.83
+EVALUATE
+ROW(
+    "Rated Events", [Rated Events],
+    "Expected Charges PKR", [Expected Charges PKR],
+    "Primary Billed PKR", [Primary Billed PKR],
+    "Control Exceptions", [Control Exceptions],
+    "Potential Leakage PKR", [Potential Leakage PKR],
+    "Leakage Rate", [Leakage Rate],
+    "Overdue Receivable PKR", [Overdue Receivable PKR],
+    "Customer Overcharge PKR", [Customer Overcharge PKR],
+    "Commission Cost PKR", [Commission Cost PKR],
+    "Settlement Shortfall PKR", [Settlement Shortfall PKR]
+)
+
+// 2. Control Slicer Denominator Invariance Check
+// Filtering Control[control_id] = "RA01" MUST reduce Control Exceptions to 778
+// while keeping Rated Events = 100000 and Expected Charges PKR = 37980806.40.
+EVALUATE
+CALCULATETABLE(
+    ROW(
+        "Filtered Control", "RA01",
+        "Rated Events (must stay 100000)", [Rated Events],
+        "Expected Charges PKR (must stay 37980806.40)", [Expected Charges PKR],
+        "Control Exceptions (must be 778)", [Control Exceptions]
+    ),
+    Control[control_id] = "RA01"
+)
+
+// 3. Per-Control Breakdown Check (RA01..RA08)
+EVALUATE
+SUMMARIZECOLUMNS(
+    Control[control_id],
+    Control[family],
+    "Exceptions", [Control Exceptions],
+    "Exposure PKR", DIVIDE(SUM(Exceptions[exposure_paisa]), 100)
+)
+ORDER BY Control[control_id] ASC
+
+// 4. Drill-Through Detail Reconciliation vs Aggregate Exceptions
+EVALUATE
+ROW(
+    "Aggregate Exceptions", [Control Exceptions],
+    "Detail Rows", COUNTROWS(ExceptionDetail),
+    "Detail Exposure PKR", [Detail Exposure PKR]
+)

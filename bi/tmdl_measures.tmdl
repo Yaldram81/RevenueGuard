@@ -1,0 +1,70 @@
+// RevenueGuard AI — TMDL Measures & Metadata (paste into Power BI Desktop TMDL View)
+// Requires tables: Transactions, Exceptions, ExceptionDetail, Date, Region, Product, Channel, Control, Partner, FraudSnapshot
+// Relationships:
+//   Date[date] -> Transactions[date], Exceptions[date], ExceptionDetail[date] (1:*, single direction)
+//   Region[region] -> Transactions[region], Exceptions[region], ExceptionDetail[region] (1:*, single direction)
+//   Product[product] -> Transactions[product], Exceptions[product], ExceptionDetail[product] (1:*, single direction)
+//   Channel[channel] -> Transactions[channel], Exceptions[channel], ExceptionDetail[channel] (1:*, single direction)
+//   Control[control_id] -> Exceptions[control_id], ExceptionDetail[control_id] (1:*, single direction ONLY)
+//   Partner[partner_id] -> ExceptionDetail[partner_id] (1:*, single direction)
+//   FraudSnapshot: DISCONNECTED (no relationships; operational holdout only)
+
+createOrReplace
+
+	table _Measures
+		lineageTag: 00000000-0000-0000-0000-000000000001
+
+		measure 'Rated Events' = COALESCE(SUM(Transactions[events]), 0)
+			formatString: #,##0
+
+		measure 'Expected Charges PKR' = DIVIDE(COALESCE(SUM(Transactions[expected_paisa]), 0), 100)
+			formatString: "PKR "#,##0.00
+
+		measure 'Primary Billed PKR' = DIVIDE(COALESCE(SUM(Transactions[primary_billed_paisa]), 0), 100)
+			formatString: "PKR "#,##0.00
+
+		measure 'Control Exceptions' = COALESCE(SUM(Exceptions[count]), 0)
+			formatString: #,##0
+
+		measure 'Potential Leakage PKR' =
+			CALCULATE(
+				DIVIDE(COALESCE(SUM(Exceptions[exposure_paisa]), 0), 100),
+				Exceptions[family] = "Revenue leakage"
+			)
+			formatString: "PKR "#,##0.00
+
+		measure 'Leakage Rate' = DIVIDE([Potential Leakage PKR], [Expected Charges PKR], 0)
+			formatString: 0.00%
+
+		measure 'Overdue Receivable PKR' =
+			CALCULATE(
+				DIVIDE(COALESCE(SUM(Exceptions[exposure_paisa]), 0), 100),
+				Exceptions[family] = "Overdue receivable"
+			)
+			formatString: "PKR "#,##0.00
+
+		measure 'Customer Overcharge PKR' =
+			CALCULATE(
+				DIVIDE(COALESCE(SUM(Exceptions[exposure_paisa]), 0), 100),
+				Exceptions[family] = "Customer overcharge"
+			)
+			formatString: "PKR "#,##0.00
+
+		measure 'Commission Cost PKR' =
+			CALCULATE(
+				DIVIDE(COALESCE(SUM(Exceptions[exposure_paisa]), 0), 100),
+				Exceptions[family] = "Commission cost"
+			)
+			formatString: "PKR "#,##0.00
+
+		measure 'Settlement Shortfall PKR' =
+			CALCULATE(
+				DIVIDE(COALESCE(SUM(Exceptions[exposure_paisa]), 0), 100),
+				Exceptions[family] = "Partner settlement"
+			)
+			formatString: "PKR "#,##0.00
+
+		measure 'Detail Exposure PKR' = DIVIDE(COALESCE(SUM(ExceptionDetail[exposure_paisa]), 0), 100)
+			formatString: "PKR "#,##0.00
+
+		measure 'Snapshot Banner' = "SYNTHETIC DATA · As of 2026-12-15 (exclusive) · Seed 42 · Exposure families must not be summed"
