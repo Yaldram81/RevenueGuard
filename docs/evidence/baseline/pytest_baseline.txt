@@ -1,0 +1,42 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.14.3, pytest-9.0.2, pluggy-1.6.0 -- C:\Python314\python.exe
+cachedir: .pytest_cache
+rootdir: F:\RevenueGuard_v3
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.12.1, logfire-4.25.0, cov-7.0.0
+collecting ... collected 12 items
+
+tests/test_enterprise.py::test_gate_and_separation PASSED                [  8%]
+tests/test_enterprise.py::test_prevent_duplicate_and_report PASSED       [ 16%]
+tests/test_enterprise.py::test_challenger_and_replay PASSED              [ 25%]
+tests/test_enterprise.py::test_commission_and_rejection PASSED           [ 33%]
+tests/test_enterprise.py::test_replay_idempotence_and_cutoff PASSED      [ 41%]
+tests/test_enterprise.py::test_workbook_cached_values PASSED             [ 50%]
+tests/test_revenueguard.py::test_data_integrity_and_cutoff PASSED        [ 58%]
+tests/test_revenueguard.py::test_reconciliation_and_labels PASSED        [ 66%]
+tests/test_revenueguard.py::test_monetary_source_constraints PASSED      [ 75%]
+tests/test_revenueguard.py::test_temporal_metrics PASSED                 [ 83%]
+tests/test_revenueguard.py::test_case_api_and_workflow PASSED            [ 91%]
+tests/test_revenueguard.py::test_causal_feature_prefix PASSED            [100%]
+
+============================== slowest durations ==============================
+1.63s call     tests/test_enterprise.py::test_replay_idempotence_and_cutoff
+1.40s call     tests/test_enterprise.py::test_workbook_cached_values
+0.83s call     tests/test_revenueguard.py::test_data_integrity_and_cutoff
+0.11s call     tests/test_revenueguard.py::test_case_api_and_workflow
+0.09s call     tests/test_enterprise.py::test_gate_and_separation
+0.07s call     tests/test_enterprise.py::test_commission_and_rejection
+0.06s call     tests/test_revenueguard.py::test_causal_feature_prefix
+0.06s call     tests/test_enterprise.py::test_prevent_duplicate_and_report
+0.03s setup    tests/test_enterprise.py::test_commission_and_rejection
+0.03s setup    tests/test_enterprise.py::test_prevent_duplicate_and_report
+0.03s setup    tests/test_enterprise.py::test_challenger_and_replay
+0.03s call     tests/test_revenueguard.py::test_reconciliation_and_labels
+0.02s setup    tests/test_revenueguard.py::test_monetary_source_constraints
+0.02s setup    tests/test_enterprise.py::test_gate_and_separation
+0.02s setup    tests/test_revenueguard.py::test_case_api_and_workflow
+0.01s call     tests/test_enterprise.py::test_challenger_and_replay
+
+(20 durations < 0.005s hidden.  Use -vv to show these durations.)
+============================= 12 passed in 6.62s ==============================

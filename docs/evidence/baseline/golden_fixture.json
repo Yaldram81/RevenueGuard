@@ -1,0 +1,247 @@
+{
+  "fixture_version": "v2.0-golden",
+  "generated_at_utc": "2026-12-15T16:57:52+00:00",
+  "seed": 42,
+  "cutoff": "2026-12-15 00:00:00",
+  "currency": "PKR",
+  "money_unit": "integer_paisa",
+  "golden_invariants": {
+    "events": 100000,
+    "sql_exceptions": 8304,
+    "distinct_exception_events": 8103,
+    "expected_paisa": 3798080640,
+    "billed_paisa": 3783138227,
+    "primary_billed_paisa": 3760402494,
+    "paid_paisa": 3561643948,
+    "expected_commission_paisa": 64880522,
+    "commission_paid_paisa": 66441515,
+    "leakage_paisa": 46681583,
+    "fraud_alerts_holdout": 969,
+    "total_cases": 9273
+  },
+  "table_row_counts": {
+    "tariffs": 8,
+    "customers": 14285,
+    "partners": 150,
+    "events": 100000,
+    "invoices": 99815,
+    "payments": 94887,
+    "commissions": 32258,
+    "settlements": 30928,
+    "reconciliation_snapshot": 100000,
+    "exceptions_snapshot": 8304,
+    "cases": 9273,
+    "case_history": 9273,
+    "fraud_scores": 27669
+  },
+  "controls": [
+    {
+      "control_id": "RA01",
+      "control_name": "Missing mature invoice",
+      "family": "Revenue leakage",
+      "count": 778,
+      "exposure_paisa": 30685265
+    },
+    {
+      "control_id": "RA02",
+      "control_name": "Underbilling",
+      "family": "Revenue leakage",
+      "count": 1144,
+      "exposure_paisa": 15996318
+    },
+    {
+      "control_id": "RA03",
+      "control_name": "Overbilling",
+      "family": "Customer overcharge",
+      "count": 596,
+      "exposure_paisa": 9367615
+    },
+    {
+      "control_id": "RA04",
+      "control_name": "Duplicate invoice",
+      "family": "Customer overcharge",
+      "count": 602,
+      "exposure_paisa": 22735733
+    },
+    {
+      "control_id": "RA05",
+      "control_name": "Overdue payment",
+      "family": "Overdue receivable",
+      "count": 3528,
+      "exposure_paisa": 85858865
+    },
+    {
+      "control_id": "RA06",
+      "control_name": "Commission overpayment",
+      "family": "Commission cost",
+      "count": 580,
+      "exposure_paisa": 800407
+    },
+    {
+      "control_id": "RA07",
+      "control_name": "Duplicate commission",
+      "family": "Commission cost",
+      "count": 376,
+      "exposure_paisa": 760586
+    },
+    {
+      "control_id": "RA08",
+      "control_name": "Settlement shortfall",
+      "family": "Partner settlement",
+      "count": 700,
+      "exposure_paisa": 10582886
+    }
+  ],
+  "families": {
+    "Commission cost": {
+      "count": 956,
+      "exposure_paisa": 1560993
+    },
+    "Customer overcharge": {
+      "count": 1198,
+      "exposure_paisa": 32103348
+    },
+    "Overdue receivable": {
+      "count": 3528,
+      "exposure_paisa": 85858865
+    },
+    "Partner settlement": {
+      "count": 700,
+      "exposure_paisa": 10582886
+    },
+    "Revenue leakage": {
+      "count": 1922,
+      "exposure_paisa": 46681583
+    }
+  },
+  "fraud_split": {
+    "train": 57867,
+    "validation": 14464,
+    "test": 27669,
+    "train_end_exclusive": "2026-11-01",
+    "validation_end_exclusive": "2026-11-16",
+    "target_alert_rate": 0.025,
+    "test_prevalence": 0.01789005746503307,
+    "operational_model": "Hybrid",
+    "equal_budget_alerts": 691
+  },
+  "fraud_fixed_threshold": {
+    "Rules": {
+      "n": 27669,
+      "positives": 495,
+      "alerts": 263,
+      "precision": 0.45627376425855515,
+      "recall": 0.24242424242424243,
+      "f1": 0.316622691292876,
+      "false_positive_rate": 0.005262383160373887,
+      "average_precision": 0.23838514368658065,
+      "roc_auc": 0.7538264443210347,
+      "tp": 120,
+      "fp": 143,
+      "tn": 27031,
+      "fn": 375,
+      "threshold": 3.0,
+      "validation_alert_rate": 0.00898783185840708,
+      "test_alert_rate": 0.00950522245111858
+    },
+    "Isolation Forest": {
+      "n": 27669,
+      "positives": 495,
+      "alerts": 1056,
+      "precision": 0.15056818181818182,
+      "recall": 0.3212121212121212,
+      "f1": 0.20502901353965183,
+      "false_positive_rate": 0.03300949436961802,
+      "average_precision": 0.16491787336190641,
+      "roc_auc": 0.7405746952114803,
+      "tp": 159,
+      "fp": 897,
+      "tn": 26277,
+      "fn": 336,
+      "threshold": 0.5668553913677686,
+      "validation_alert_rate": 0.025027654867256638,
+      "test_alert_rate": 0.03816545592540388
+    },
+    "Hybrid": {
+      "n": 27669,
+      "positives": 495,
+      "alerts": 969,
+      "precision": 0.18575851393188855,
+      "recall": 0.36363636363636365,
+      "f1": 0.2459016393442623,
+      "false_positive_rate": 0.02903510708765732,
+      "average_precision": 0.26194066857490944,
+      "roc_auc": 0.7620521101201163,
+      "tp": 180,
+      "fp": 789,
+      "tn": 26385,
+      "fn": 315,
+      "threshold": 0.9536316025995575,
+      "validation_alert_rate": 0.025027654867256638,
+      "test_alert_rate": 0.03502114279518595
+    }
+  },
+  "fraud_equal_budget": {
+    "Rules": {
+      "n": 27669,
+      "positives": 495,
+      "alerts": 691,
+      "precision": 0.21128798842257598,
+      "recall": 0.29494949494949496,
+      "f1": 0.24620573355817876,
+      "false_positive_rate": 0.020055935821005372,
+      "average_precision": 0.23838514368658065,
+      "roc_auc": 0.7538264443210347,
+      "tp": 146,
+      "fp": 545,
+      "tn": 26629,
+      "fn": 349
+    },
+    "Isolation Forest": {
+      "n": 27669,
+      "positives": 495,
+      "alerts": 691,
+      "precision": 0.18523878437047755,
+      "recall": 0.2585858585858586,
+      "f1": 0.21585160202360876,
+      "false_positive_rate": 0.020718333701332154,
+      "average_precision": 0.16491787336190641,
+      "roc_auc": 0.7405746952114803,
+      "tp": 128,
+      "fp": 563,
+      "tn": 26611,
+      "fn": 367
+    },
+    "Hybrid": {
+      "n": 27669,
+      "positives": 495,
+      "alerts": 691,
+      "precision": 0.2402315484804631,
+      "recall": 0.33535353535353535,
+      "f1": 0.2799325463743676,
+      "false_positive_rate": 0.019319938176197836,
+      "average_precision": 0.26194066857490944,
+      "roc_auc": 0.7620521101201163,
+      "tp": 166,
+      "fp": 525,
+      "tn": 26649,
+      "fn": 329
+    }
+  },
+  "source_snapshot_sha256": {
+    "assurance.sqlite": "21a556c5f485fdca71ccfc0c5183838dceaf7ddfd7b6d3ee2dee9e6c5628c598",
+    "control_exceptions.csv": "21fb02c0473f4a515ad420c9c7b46d95c889999571107873ad04843fe0ba9a88",
+    "control_summary.csv": "792fe1b897562087bad73e18b776ca9a34c795acba152c076e21083c3d359d44",
+    "control_verification.csv": "381fa8795d0a1f2c08e6e8c714fd3df8238fd301b042f046e6b612b58962e643",
+    "daily_kpis.csv": "b98675da70f08fe4306e369ca12457ecf3b0c2816563755ffd3754ba3cdb46e9",
+    "exception_cube.csv": "1f8afac4f6c7bd6050cfca2e4b33cf44c87b5f64e791cdc4929eaaf8b92b12e4",
+    "fraud_metrics.csv": "a4d1487a86425bb7dd3159e9e685787ec8358aad1d8ae0158f5c9db4275263e8",
+    "fraud_scores.csv.gz": "214f44d03bde450ee5005b66cfd70a236ac30a9a2675326655043a9956e3bef8",
+    "holdout_evaluation.csv.gz": "eded07c80ca7dbc68607710c05542f5c65b73a8673b617f9b817c01fe6639532",
+    "isolation_forest.joblib": "6f31d1b4cf3555ddb26c554ac4c97d432b61c96b708421ee72969c5eaebe9ffb",
+    "simulation_labels.csv.gz": "c70ec725d15a486123fe3abeb6c9774a6cece839a9f6a419e8c09d9d4c9a1d85",
+    "summary.json": "c4a738303157a7198b7b3e25e2c8fae15d47e783eb3e09ba31b21581a504709e",
+    "transaction_cube.csv": "62ab9d1194c71614d8ee9c0b512eeeea925a1ba8b0eead9cebabf28894ef5263"
+  },
+  "release_manifest_sha256_count": 97
+}

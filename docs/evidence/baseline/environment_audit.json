@@ -1,0 +1,51 @@
+{
+  "audited_at_utc": "2026-12-15T16:57:54+00:00",
+  "os": "Windows-11-10.0.26300-SP0",
+  "active_python": "3.14.3",
+  "other_detected_pythons": [
+    "3.13.12",
+    "3.12.10",
+    "3.11.9"
+  ],
+  "packages": {
+    "numpy": "2.5.3",
+    "pandas": "3.1.0",
+    "scikit-learn": "1.9.1",
+    "joblib": "1.6.0",
+    "fastapi": "0.135.3",
+    "uvicorn": "0.41.0",
+    "pydantic": "2.12.5",
+    "pytest": "9.0.2",
+    "httpx": "0.28.1",
+    "openpyxl": "3.1.5"
+  },
+  "requirements_txt": [
+    "numpy==2.3.5",
+    "pandas==2.2.3",
+    "scikit-learn==1.8.0",
+    "joblib==1.5.3",
+    "fastapi==0.128.2",
+    "uvicorn==0.48.0",
+    "pydantic==2.13.5",
+    "pytest==9.0.2",
+    "httpx==0.28.1",
+    "openpyxl>=3.1,<4"
+  ],
+  "node": "v24.13.1",
+  "git": "git version 2.53.0.windows.1",
+  "docker": null,
+  "sql_server_local": null,
+  "sqlcmd": null,
+  "odbc_driver_18": null,
+  "odbc_legacy_sql_server": [
+    "SQL Server (32-bit)",
+    "SQL Server (64-bit)"
+  ],
+  "pyodbc": null,
+  "power_bi_desktop": null,
+  "playwright": null,
+  "browsers_detected": [
+    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+  ]
+}

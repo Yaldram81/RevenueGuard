@@ -1,0 +1,104 @@
+{
+  "reproduction_dir": "tmp_repro_p00 (ephemeral)",
+  "original_env": {
+    "python": "3.13.5",
+    "sklearn": "1.8.0",
+    "runtime_seconds": 8.63
+  },
+  "reproduced_env": {
+    "python": "3.14.3",
+    "sklearn": "1.9.1",
+    "runtime_seconds": 9.23
+  },
+  "sqlite_rowwise_comparison": [
+    {
+      "table": "config",
+      "orig_rows": 1,
+      "repro_rows": 1,
+      "rowwise_exact_match": true
+    },
+    {
+      "table": "tariffs",
+      "orig_rows": 8,
+      "repro_rows": 8,
+      "rowwise_exact_match": true
+    },
+    {
+      "table": "customers",
+      "orig_rows": 14285,
+      "repro_rows": 14285,
+      "rowwise_exact_match": true
+    },
+    {
+      "table": "partners",
+      "orig_rows": 150,
+      "repro_rows": 150,
+      "rowwise_exact_match": true
+    },
+    {
+      "table": "events",
+      "orig_rows": 100000,
+      "repro_rows": 100000,
+      "rowwise_exact_match": true
+    },
+    {
+      "table": "invoices",
+      "orig_rows": 99815,
+      "repro_rows": 99815,
+      "rowwise_exact_match": true
+    },
+    {
+      "table": "payments",
+      "orig_rows": 94887,
+      "repro_rows": 94887,
+      "rowwise_exact_match": true
+    },
+    {
+      "table": "commissions",
+      "orig_rows": 32258,
+      "repro_rows": 32258,
+      "rowwise_exact_match": true
+    },
+    {
+      "table": "settlements",
+      "orig_rows": 30928,
+      "repro_rows": 30928,
+      "rowwise_exact_match": true
+    },
+    {
+      "table": "reconciliation_snapshot",
+      "orig_rows": 100000,
+      "repro_rows": 100000,
+      "rowwise_exact_match": true
+    },
+    {
+      "table": "exceptions_snapshot",
+      "orig_rows": 8304,
+      "repro_rows": 8304,
+      "rowwise_exact_match": true
+    },
+    {
+      "table": "cases (excluding created_at/updated_at)",
+      "orig_rows": 9273,
+      "repro_rows": 9273,
+      "rowwise_exact_match": true
+    }
+  ],
+  "kpis_exact_match": true,
+  "controls_exact_match": true,
+  "control_verification_exact_match": true,
+  "v1_fraud_fixed_threshold_exact_match": true,
+  "v1_fraud_equal_budget_exact_match": true,
+  "replay_exact_match": true,
+  "model_lab_comparison": {
+    "chosen_original": "Gradient boosting",
+    "chosen_reproduced": "Gradient boosting",
+    "logistic_regression_val_ap_diff": 0.0,
+    "gradient_boosting_val_ap_orig": 0.4660460530309101,
+    "gradient_boosting_val_ap_repro": 0.4865143330950951,
+    "gradient_boosting_val_ap_diff": 0.020468280064184996,
+    "note": "HistGradientBoostingClassifier differs slightly between scikit-learn 1.8.0 (v2 snapshot) and scikit-learn 1.9.1 (local Python 3.14.3); deterministic financial tables, controls, IsolationForest/Hybrid, and replay match identically."
+  },
+  "static_dashboard_preserved_sha256": "8c991f8b4c1a3bd0f94b90bd2839b09e960c10ec66aba64bf77c726ab5ac925e",
+  "static_dashboard_expected_sha256": "8c991f8b4c1a3bd0f94b90bd2839b09e960c10ec66aba64bf77c726ab5ac925e"
+}
