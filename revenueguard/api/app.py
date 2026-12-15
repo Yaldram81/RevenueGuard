@@ -25,6 +25,11 @@ from revenueguard.api.security import LoginRateLimiter, Principal, sanitize_csv_
 from revenueguard.api.settings import Settings
 from revenueguard.controls import CONTROL_CATALOG, FAMILY_DEFINITIONS, get_control_analytics
 from revenueguard.etl import get_etl_status
+from revenueguard.ml_governance import (
+    list_registered_models,
+    score_event_readonly,
+    transition_model_status,
+)
 
 ALLOWED_EXPORTS = {
     "control_exceptions.csv",
@@ -88,6 +93,17 @@ class GovernanceTransitionRequest(StrictModel):
     verified_finding: str = Field(default="", max_length=500)
     note: str = Field(min_length=5, max_length=500)
     version: int = Field(ge=0)
+
+
+class ScorePreviewRequest(StrictModel):
+    failed_attempts: int = Field(ge=0, le=100)
+    device_changed: Literal[0, 1]
+    away_from_home: Literal[0, 1]
+    night: Literal[0, 1]
+
+
+class ModelTransitionRequest(StrictModel):
+    status: Literal["approved", "rolled_back"]
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -644,6 +660,41 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             gov = [dict(r) for r in c.execute("SELECT * FROM governance_audit ORDER BY audit_id DESC LIMIT 50").fetchall()]
             auth = [dict(r) for r in c.execute("SELECT * FROM auth_audit_log ORDER BY audit_id DESC LIMIT 50").fetchall()]
         return {"governance_audit": gov, "auth_audit": auth}
+
+    # --- Phase 08 ML Registry & Read-Only Scoring ---
+    @app.get("/api/v3/ml/registry")
+    def ml_registry(principal: Principal = Depends(current_principal)):
+        try:
+            require_action(principal, "controls:read")
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        return {"items": list_registered_models(cfg.db_path)}
+
+    @app.post("/api/v3/ml/score-preview")
+    def ml_score_preview(body: ScorePreviewRequest, principal: Principal = Depends(current_principal)):
+        try:
+            require_action(principal, "controls:read")
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        return score_event_readonly(body.model_dump())
+
+    @app.post("/api/v3/ml/registry/{model_version}/transition")
+    def ml_transition(
+        model_version: str,
+        body: ModelTransitionRequest,
+        principal: Principal = Depends(current_principal),
+    ):
+        try:
+            require_action(principal, "proposals:decide")
+            return transition_model_status(
+                cfg.db_path, model_version, body.status, f"{principal.username} ({principal.user_id})"
+            )
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
 
     return app
 

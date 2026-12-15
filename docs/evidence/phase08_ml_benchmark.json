@@ -1,0 +1,174 @@
+{
+  "synthetic": true,
+  "disclaimer": "Synthetic simulator benchmark only; not real-world telecom fraud validation. Never auto-block customers.",
+  "feature_version": "v2.0-causal-9num-3cat",
+  "seed": 42,
+  "library_versions": {
+    "python": "3.14.3",
+    "sklearn": "1.9.1",
+    "numpy": "2.5.3"
+  },
+  "expanding_cv": [
+    {
+      "train_end": "2026-10-01",
+      "val_end": "2026-10-16",
+      "train_n": 28428,
+      "val_n": 14375,
+      "val_ap": 0.3885
+    },
+    {
+      "train_end": "2026-10-16",
+      "val_end": "2026-11-01",
+      "train_n": 42803,
+      "val_n": 15064,
+      "val_ap": 0.4333
+    }
+  ],
+  "seed42_benchmark": {
+    "Calibrated Logistic Regression": {
+      "fixed_threshold": {
+        "n": 27669,
+        "positives": 495,
+        "alerts": 689,
+        "precision": 0.32075471698113206,
+        "recall": 0.44646464646464645,
+        "f1": 0.3733108108108108,
+        "false_positive_rate": 0.017222344888496357,
+        "average_precision": 0.42405847491664006,
+        "roc_auc": 0.8088071411100778,
+        "tp": 221,
+        "fp": 468,
+        "tn": 26706,
+        "fn": 274,
+        "threshold": 0.10224989708499757,
+        "alerts_per_day": 23.76,
+        "lift_vs_prevalence": 17.93
+      },
+      "equal_budget": {
+        "n": 27669,
+        "positives": 495,
+        "alerts": 691,
+        "precision": 0.31982633863965265,
+        "recall": 0.44646464646464645,
+        "f1": 0.37268128161888703,
+        "false_positive_rate": 0.01729594465297711,
+        "average_precision": 0.42405847491664006,
+        "roc_auc": 0.8088071411100778,
+        "tp": 221,
+        "fp": 470,
+        "tn": 26704,
+        "fn": 274
+      },
+      "is_probability_calibrated": true,
+      "brier_score": 0.01281,
+      "reliability_bins": [
+        {
+          "bin": "[0.00, 0.20]",
+          "count": 27406,
+          "mean_pred": 0.0126,
+          "empirical_rate": 0.0115
+        },
+        {
+          "bin": "[0.20, 0.40]",
+          "count": 113,
+          "mean_pred": 0.2879,
+          "empirical_rate": 0.4602
+        },
+        {
+          "bin": "[0.40, 0.60]",
+          "count": 45,
+          "mean_pred": 0.4822,
+          "empirical_rate": 0.5778
+        },
+        {
+          "bin": "[0.60, 0.80]",
+          "count": 38,
+          "mean_pred": 0.7006,
+          "empirical_rate": 0.8947
+        },
+        {
+          "bin": "[0.80, 1.00]",
+          "count": 67,
+          "mean_pred": 0.9077,
+          "empirical_rate": 1.0
+        }
+      ]
+    },
+    "Gradient Boosting": {
+      "fixed_threshold": {
+        "n": 27669,
+        "positives": 495,
+        "alerts": 762,
+        "precision": 0.38320209973753283,
+        "recall": 0.5898989898989899,
+        "f1": 0.46459824980111375,
+        "false_positive_rate": 0.01729594465297711,
+        "average_precision": 0.5349069979164494,
+        "roc_auc": 0.8399686866456573,
+        "tp": 292,
+        "fp": 470,
+        "tn": 26704,
+        "fn": 203,
+        "threshold": 0.7627180024991194,
+        "alerts_per_day": 26.28,
+        "lift_vs_prevalence": 21.42
+      },
+      "equal_budget": {
+        "n": 27669,
+        "positives": 495,
+        "alerts": 691,
+        "precision": 0.41389290882778584,
+        "recall": 0.5777777777777777,
+        "f1": 0.4822934232715008,
+        "false_positive_rate": 0.014903952307352617,
+        "average_precision": 0.5349069979164494,
+        "roc_auc": 0.8399686866456573,
+        "tp": 286,
+        "fp": 405,
+        "tn": 26769,
+        "fn": 209
+      },
+      "is_probability_calibrated": false
+    }
+  },
+  "shifted_stress_holdout": {
+    "seed": 2026,
+    "n_holdout": 3330,
+    "prevalence": 0.03093,
+    "frozen_threshold_metrics": {
+      "n": 3330,
+      "positives": 103,
+      "alerts": 88,
+      "precision": 0.38636363636363635,
+      "recall": 0.3300970873786408,
+      "f1": 0.35602094240837695,
+      "false_positive_rate": 0.01673380849085838,
+      "average_precision": 0.32960560161548774,
+      "roc_auc": 0.6223264867727096,
+      "tp": 34,
+      "fp": 54,
+      "tn": 3173,
+      "fn": 69
+    },
+    "unseen_sim_box_burst_recall": 0.0,
+    "drift_report": {
+      "status": "OK",
+      "feature_psi": {
+        "log_units": 0.0018,
+        "log_amount": 0.0033,
+        "failed_attempts": 0.0,
+        "prior_gap_hours": 0.001
+      },
+      "score_psi": 0.0107,
+      "target_alert_rate": 0.025,
+      "observed_alert_rate": 0.02643,
+      "alert_rate_ratio": 1.057,
+      "alerts": []
+    }
+  },
+  "failure_modes": [
+    "Unseen fraud pattern (sim_box_burst_unseen) exhibits lower recall than seen patterns under frozen threshold.",
+    "Chronological history features (prior_customer_events, prior_gap_hours) drift as account tenure grows.",
+    "Supervised models depend on historical labels and cannot be treated as real-world telecom validation."
+  ]
+}
