@@ -1,7 +1,7 @@
-name: assurance-tests
+name: assurance-ci
 on: [push, pull_request]
 jobs:
-  test:
+  backend-qa:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -9,4 +9,31 @@ jobs:
         with:
           python-version: '3.13'
       - run: pip install -r requirements.txt
-      - run: pytest -q
+      - name: Secret scan
+        run: python scripts/secret_scan.py
+      - name: Generate deterministic snapshot if omitted from repo
+        run: |
+          if [ ! -f outputs/assurance.sqlite ]; then
+            python run_pipeline.py --events 100000 --seed 42 --output outputs
+            python -c "from enterprise import model_lab, replay; model_lab.main('outputs'); replay.main('outputs')"
+          fi
+      - name: Run test suite
+        env:
+          OPENBLAS_NUM_THREADS: "1"
+          OMP_NUM_THREADS: "1"
+        run: python -m pytest -q
+
+  frontend-qa:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build

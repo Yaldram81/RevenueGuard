@@ -1,0 +1,56 @@
+{
+  "hardware": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.3",
+    "cpu_count": 12
+  },
+  "dataset": {
+    "events": 100000,
+    "exceptions": 8304,
+    "scale_1m_status": "NOT RUN (local workstation RAM constrained)"
+  },
+  "api_latency_ms": {
+    "/api/v3/health": {
+      "samples": 25,
+      "p50_ms": 3.31,
+      "p95_ms": 3.87,
+      "max_ms": 4.42
+    },
+    "/api/v3/overview": {
+      "samples": 10,
+      "p50_ms": 147.62,
+      "p95_ms": 172.94,
+      "max_ms": 203.92
+    },
+    "/api/v3/overview?region=Islamabad": {
+      "samples": 10,
+      "p50_ms": 88.33,
+      "p95_ms": 109.91,
+      "max_ms": 113.79
+    },
+    "/api/v3/cases?limit=50": {
+      "samples": 15,
+      "p50_ms": 26.84,
+      "p95_ms": 41.97,
+      "max_ms": 47.33
+    },
+    "/api/v3/cases/RA01-24": {
+      "samples": 15,
+      "p50_ms": 15.69,
+      "p95_ms": 17.1,
+      "max_ms": 37.4
+    }
+  },
+  "sqlite_query_plans": {
+    "overview_recon": [
+      "SCAN reconciliation_snapshot"
+    ],
+    "cases_queue": [
+      "SEARCH c USING INDEX ix_cases_status (status=?)",
+      "SEARCH e USING INTEGER PRIMARY KEY (rowid=?)"
+    ],
+    "case_detail_inv": [
+      "SEARCH invoices USING INDEX ix_invoices_event (event_id=?)"
+    ]
+  }
+}

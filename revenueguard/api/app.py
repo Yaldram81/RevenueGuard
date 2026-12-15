@@ -4,6 +4,7 @@ from __future__ import annotations
 import csv
 import io
 from pathlib import Path
+import time
 from typing import Any, Literal
 import uuid
 
@@ -20,6 +21,7 @@ from revenueguard.api.governance import (
     handle_duplicate_exception_recurrence,
     transition_governance_case,
 )
+from revenueguard.api.observability import MetricsCollector, emit_structured_log
 from revenueguard.api.rbac import PermissionDenied, require_action, require_case_update_access
 from revenueguard.api.repositories import SQLServerProvider, SQLiteProvider
 from revenueguard.api.security import LoginRateLimiter, Principal, sanitize_csv_cell
@@ -123,10 +125,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         repo = SQLiteProvider(cfg.db_path)
 
     limiter = LoginRateLimiter(cfg.login_max_attempts, cfg.login_window_seconds)
+    metrics = MetricsCollector()
 
     app = FastAPI(title="RevenueGuard AI v3", version="3.0.0")
     app.state.settings = cfg
     app.state.repo = repo
+    app.state.metrics = metrics
 
     app.add_middleware(
         CORSMiddleware,
@@ -140,13 +144,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def request_envelope_and_size_guard(request: Request, call_next):
         req_id = uuid.uuid4().hex[:12]
         request.state.request_id = req_id
+        t0 = time.perf_counter()
         content_len = request.headers.get("content-length")
         if content_len and int(content_len) > cfg.max_body_bytes:
+            metrics.record(413, (time.perf_counter() - t0) * 1000)
             return JSONResponse(
                 status_code=413,
                 content={"error": {"code": "PAYLOAD_TOO_LARGE", "message": "Request body too large", "request_id": req_id}},
             )
         response = await call_next(request)
+        elapsed_ms = (time.perf_counter() - t0) * 1000
+        metrics.record(response.status_code, elapsed_ms)
+        emit_structured_log(
+            request_id=req_id,
+            method=request.method,
+            path=request.url.path,
+            status_code=response.status_code,
+            latency_ms=elapsed_ms,
+        )
         response.headers["X-Request-Id"] = req_id
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
@@ -177,10 +192,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/v3/ready")
     def ready():
-        status = repo.check_ready()
+        try:
+            status = repo.check_ready()
+        except Exception:
+            raise HTTPException(status_code=503, detail="Database unavailable")
         if not status.get("ready"):
             raise HTTPException(status_code=503, detail=status.get("reason", "Not ready"))
         return status
+
+    @app.get("/api/v3/metrics")
+    def api_metrics(principal: Principal = Depends(current_principal)):
+        try:
+            require_action(principal, "controls:read")
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        etl = get_etl_status(cfg.db_path)
+        return {
+            "provider": cfg.db_provider,
+            "concurrency_note": "SQLite local demo mode (single-writer lock); use SQL Server for multi-writer enterprise concurrency.",
+            "http": metrics.snapshot(),
+            "etl_status": etl.get("status"),
+            "etl_watermark": etl.get("watermark"),
+        }
 
     # --- Auth ---
     @app.post("/api/v3/auth/setup")
