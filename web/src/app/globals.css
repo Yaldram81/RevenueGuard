@@ -4,7 +4,7 @@
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-slate-50 text-slate-900 antialiased selection:bg-teal-100 selection:text-teal-950;
   }
   *:focus-visible {
     @apply outline-2 outline-offset-2 outline-teal-700;

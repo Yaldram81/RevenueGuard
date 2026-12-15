@@ -1,14 +1,26 @@
 "use client";
 
 import React, { Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { ArrowUpRight } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { formatInt, formatPct, formatPkr } from "@/lib/format";
 import type { FraudSummaryResponse, OverviewResponse } from "@/lib/types";
 import { FilterBar } from "@/components/FilterBar";
+import {
+  Banner,
+  HorizontalBarList,
+  InteractiveTrendChart,
+  KpiCard,
+  PageHeader,
+  SkeletonGrid,
+} from "@/components/ui";
 
 function OverviewContent() {
   const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const [data, setData] = useState<OverviewResponse | null>(null);
   const [fraud, setFraud] = useState<FraudSummaryResponse | null>(null);
   const [error, setError] = useState("");
@@ -41,159 +53,164 @@ function OverviewContent() {
     };
   }, [qs]);
 
-  const maxDaily = data?.daily.length
-    ? Math.max(1, ...data.daily.map((d) => Math.max(d.expected_paisa, d.primary_billed_paisa)))
-    : 1;
+  const filterByRegion = (region: string) => {
+    const next = new URLSearchParams(params.toString());
+    if (next.get("region") === region) next.delete("region");
+    else next.set("region", region);
+    const s = next.toString();
+    router.replace(s ? `${pathname}?${s}` : pathname);
+  };
 
   return (
     <div>
-      <div className="mb-3">
-        <h1 className="text-lg font-semibold text-slate-900">Executive Assurance Overview</h1>
-        <p className="text-xs text-slate-600">
-          Exposure families represent distinct financial concepts and are never summed into a single total.
-        </p>
-      </div>
+      <PageHeader
+        title="Executive Assurance Overview"
+        subtitle="Integer-paisa reconciliation across source usage, effective-dated tariffs, invoices, payments, commissions, and partner settlements."
+        badge="Seed 42 · PKR"
+        actions={
+          <Link
+            href="/investigations"
+            className="inline-flex items-center gap-1 rounded bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-teal-600"
+          >
+            Open Queue <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        }
+      />
 
       <FilterBar snapshotCutoff={data?.snapshot_cutoff} />
 
-      {error && (
-        <div role="alert" className="mb-4 border border-red-300 bg-red-50 p-3 text-xs text-red-800">
-          {error}
-        </div>
-      )}
+      {error && <div className="mb-4"><Banner kind="error" message={error} onDismiss={() => setError("")} /></div>}
 
-      {loading && <div className="p-6 text-xs text-slate-500">Loading snapshot metrics...</div>}
+      {loading && <SkeletonGrid count={4} />}
 
       {!loading && data && (
-        <div className="space-y-4">
+        <div className="space-y-5">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="border border-slate-200 bg-white p-4">
-              <div className="text-[11px] font-medium uppercase text-slate-500">Expected Charges</div>
-              <div className="mt-1 text-xl font-bold tabular-nums text-slate-900">
-                {formatPkr(data.expected_paisa)}
-              </div>
-              <div className="mt-1 text-xs text-slate-500">{formatInt(data.rated_events)} rated events</div>
-            </div>
-            <div className="border border-amber-300 bg-white p-4">
-              <div className="text-[11px] font-medium uppercase text-amber-800">Potential Leakage (RA01+RA02)</div>
-              <div className="mt-1 text-xl font-bold tabular-nums text-amber-900">
-                {formatPkr(data.leakage_paisa)}
-              </div>
-              <div className="mt-1 text-xs text-slate-500">
-                {formatPct(data.leakage_rate)} of expected charges (not recovered)
-              </div>
-            </div>
-            <div className="border border-slate-200 bg-white p-4">
-              <div className="text-[11px] font-medium uppercase text-slate-500">Primary Billed</div>
-              <div className="mt-1 text-xl font-bold tabular-nums text-slate-900">
-                {formatPkr(data.primary_billed_paisa)}
-              </div>
-              <div className="mt-1 text-xs text-slate-500">Excludes duplicate invoice amounts</div>
-            </div>
-            <div className="border border-slate-200 bg-white p-4">
-              <div className="text-[11px] font-medium uppercase text-slate-500">Control Exceptions</div>
-              <div className="mt-1 text-xl font-bold tabular-nums text-slate-900">
-                {formatInt(data.exception_count)}
-              </div>
-              <div className="mt-1 text-xs text-slate-500">
-                Fraud holdout alerts: {fraud?.fixed_threshold.Hybrid ? formatInt(fraud.fixed_threshold.Hybrid.alerts) : "—"} (fixed holdout)
-              </div>
-            </div>
+            <KpiCard
+              label="Expected Charges"
+              value={formatPkr(data.expected_paisa)}
+              hint={`${formatInt(data.rated_events)} rated events in scope`}
+              tone="teal"
+            />
+            <KpiCard
+              label="Potential Leakage (RA01+RA02)"
+              value={formatPkr(data.leakage_paisa)}
+              hint={`${formatPct(data.leakage_rate)} of expected · not confirmed recovery`}
+              tone="amber"
+            />
+            <KpiCard
+              label="Primary Billed"
+              value={formatPkr(data.primary_billed_paisa)}
+              hint="Original invoices only (excludes duplicates)"
+              tone="navy"
+            />
+            <KpiCard
+              label="Control Exceptions"
+              value={formatInt(data.exception_count)}
+              hint={`Hybrid holdout fraud alerts: ${
+                fraud?.fixed_threshold.Hybrid ? formatInt(fraud.fixed_threshold.Hybrid.alerts) : "—"
+              } (fixed)`}
+              tone="neutral"
+            />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <section className="border border-slate-200 bg-white p-4 lg:col-span-2">
-              <h2 className="text-sm font-semibold text-slate-900">Daily Expected vs Primary Billed (PKR)</h2>
-              <p className="mb-3 text-xs text-slate-500">Denominator: {formatInt(data.rated_events)} rated events</p>
-              {data.daily.length === 0 ? (
-                <p className="text-xs text-slate-500">No events match the selected filter scope.</p>
-              ) : (
-                <svg
-                  viewBox="0 0 640 200"
-                  role="img"
-                  aria-label="Daily expected and primary billed charges"
-                  className="h-48 w-full"
-                >
-                  <line x1="40" y1="170" x2="625" y2="170" stroke="#cbd5e1" />
-                  <polyline
-                    fill="none"
-                    stroke="#0f766e"
-                    strokeWidth="2"
-                    points={data.daily
-                      .map((d, i) => {
-                        const x = 40 + (i / Math.max(1, data.daily.length - 1)) * 580;
-                        const y = 170 - (d.expected_paisa / maxDaily) * 150;
-                        return `${x.toFixed(1)},${y.toFixed(1)}`;
-                      })
-                      .join(" ")}
-                  />
-                  <polyline
-                    fill="none"
-                    stroke="#1e3a8a"
-                    strokeWidth="1.5"
-                    strokeDasharray="4 2"
-                    points={data.daily
-                      .map((d, i) => {
-                        const x = 40 + (i / Math.max(1, data.daily.length - 1)) * 580;
-                        const y = 170 - (d.primary_billed_paisa / maxDaily) * 150;
-                        return `${x.toFixed(1)},${y.toFixed(1)}`;
-                      })
-                      .join(" ")}
-                  />
-                  <text x="40" y="190" fontSize="10" fill="#64748b">
-                    {data.daily[0]?.date}
-                  </text>
-                  <text x="560" y="190" fontSize="10" fill="#64748b">
-                    {data.daily[data.daily.length - 1]?.date}
-                  </text>
-                </svg>
-              )}
+          <Banner
+            kind="warning"
+            message="Exposure families represent distinct financial concepts (leakage, overcharges, overdue receivables, commissions, settlements) and can overlap. Never sum them into a single loss figure."
+          />
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <section className="rounded-md border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] lg:col-span-8">
+              <div className="mb-3 flex items-baseline justify-between">
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900">Daily Expected vs Primary Billed</h2>
+                  <p className="text-[11px] text-slate-500">
+                    Denominator: {formatInt(data.rated_events)} rated events · Values in PKR thousands
+                  </p>
+                </div>
+              </div>
+              <InteractiveTrendChart data={data.daily} />
             </section>
 
-            <section className="border border-slate-200 bg-white p-4">
+            <section className="rounded-md border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] lg:col-span-4">
               <h2 className="text-sm font-semibold text-slate-900">Separate Exposure Families</h2>
-              <p className="mb-3 text-xs text-slate-500">Do not add across overlapping risk categories.</p>
-              <div className="space-y-2.5">
-                {data.families.map((f) => (
-                  <div key={f.family} className="flex items-center justify-between border-b border-slate-100 pb-2 text-xs">
-                    <div>
-                      <div className="font-medium text-slate-800">{f.family}</div>
-                      <div className="text-[11px] text-slate-500">{formatInt(f.count)} flags</div>
-                    </div>
-                    <div className="font-semibold tabular-nums text-slate-900">{formatPkr(f.exposure_paisa)}</div>
-                  </div>
-                ))}
-              </div>
+              <p className="mb-3 text-[11px] text-slate-500">Gross simulated exposure per risk category</p>
+              <HorizontalBarList
+                items={data.families.map((f) => ({
+                  label: f.family,
+                  sublabel: `(${formatInt(f.count)})`,
+                  valuePaisa: f.exposure_paisa,
+                }))}
+                colorClass="bg-navy-800"
+              />
             </section>
           </div>
 
-          <section className="border border-slate-200 bg-white p-4">
-            <h2 className="mb-2 text-sm font-semibold text-slate-900">Control Exceptions Summary</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs tabular-nums">
-                <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
-                  <tr>
-                    <th className="px-3 py-2">Control</th>
-                    <th className="px-3 py-2">Family</th>
-                    <th className="px-3 py-2 text-right">Flags</th>
-                    <th className="px-3 py-2 text-right">Potential Exposure</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.controls.map((c) => (
-                    <tr key={c.control_id} className="border-b border-slate-100">
-                      <td className="px-3 py-2 font-medium text-slate-900">
-                        {c.control_id} · {c.control_name}
-                      </td>
-                      <td className="px-3 py-2 text-slate-600">{c.family}</td>
-                      <td className="px-3 py-2 text-right">{formatInt(c.count)}</td>
-                      <td className="px-3 py-2 text-right font-medium">{formatPkr(c.exposure_paisa)}</td>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <section className="rounded-md border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] lg:col-span-8">
+              <div className="mb-3 flex items-center justify-between">
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900">Control Exceptions Summary</h2>
+                  <p className="text-[11px] text-slate-500">Click any control to drill into its investigation queue</p>
+                </div>
+                <Link href="/controls" className="text-xs font-medium text-teal-700 hover:underline">
+                  Full Catalog →
+                </Link>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs tabular-nums">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-[11px] text-slate-600">
+                    <tr>
+                      <th className="px-3 py-2 font-semibold">Control</th>
+                      <th className="px-3 py-2 font-semibold">Risk Family</th>
+                      <th className="px-3 py-2 text-right font-semibold">Flags</th>
+                      <th className="px-3 py-2 text-right font-semibold">Potential Exposure</th>
+                      <th className="px-3 py-2 text-right font-semibold">Drill-Down</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
+                  </thead>
+                  <tbody>
+                    {data.controls.map((c) => (
+                      <tr key={c.control_id} className="border-b border-slate-100 transition-colors hover:bg-slate-50">
+                        <td className="px-3 py-2.5 font-medium text-slate-900">
+                          <span className="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-teal-800">
+                            {c.control_id}
+                          </span>
+                          {c.control_name}
+                        </td>
+                        <td className="px-3 py-2.5 text-slate-600">{c.family}</td>
+                        <td className="px-3 py-2.5 text-right">{formatInt(c.count)}</td>
+                        <td className="px-3 py-2.5 text-right font-semibold text-slate-900">
+                          {formatPkr(c.exposure_paisa)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right">
+                          <Link
+                            href={`/investigations?q=${encodeURIComponent(c.control_id)}`}
+                            className="inline-flex items-center gap-0.5 font-medium text-teal-700 hover:underline"
+                          >
+                            Cases <ArrowUpRight className="h-3 w-3" />
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section className="rounded-md border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] lg:col-span-4">
+              <h2 className="text-sm font-semibold text-slate-900">Leakage by Region</h2>
+              <p className="mb-3 text-[11px] text-slate-500">Click a region bar to toggle scope filter</p>
+              <HorizontalBarList
+                items={data.leakage_by_region.map((r) => ({
+                  label: r.region,
+                  sublabel: `(${formatInt(r.count)})`,
+                  valuePaisa: r.exposure_paisa,
+                }))}
+                colorClass="bg-amber-600"
+                onItemClick={filterByRegion}
+              />
+            </section>
+          </div>
         </div>
       )}
     </div>
@@ -202,7 +219,7 @@ function OverviewContent() {
 
 export default function OverviewPage() {
   return (
-    <Suspense fallback={<div className="p-6 text-xs text-slate-500">Loading workspace...</div>}>
+    <Suspense fallback={<SkeletonGrid count={4} />}>
       <OverviewContent />
     </Suspense>
   );
