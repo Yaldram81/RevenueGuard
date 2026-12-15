@@ -31,6 +31,7 @@ from revenueguard.ml_governance import (
     score_event_readonly,
     transition_model_status,
 )
+from revenueguard.reporting import query_parameterized_exposure
 
 ALLOWED_EXPORTS = {
     "control_exceptions.csv",
@@ -722,6 +723,39 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=409, detail=str(exc))
         except LookupError as exc:
             raise HTTPException(status_code=404, detail=str(exc))
+
+    # --- Phase 10 Parameterized Reporting Endpoint ---
+    @app.get("/api/v3/reports/exposure")
+    def reports_exposure(
+        start_date: str = "",
+        end_date: str = "",
+        region: str = "",
+        product: str = "",
+        channel: str = "",
+        control_id: str = "",
+        principal: Principal = Depends(current_principal),
+    ):
+        try:
+            require_action(principal, "exports:read")
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        rep = query_parameterized_exposure(
+            cfg.db_path,
+            start_date=start_date,
+            end_date=end_date,
+            region=region,
+            product=product,
+            channel=channel,
+            control_id=control_id,
+        )
+        return {
+            "snapshot_cutoff": rep["snapshot_cutoff"],
+            "filters": rep["filters"],
+            "reconciled_aggregate_vs_detail": rep["reconciled_aggregate_vs_detail"],
+            "controls": rep["controls"],
+            "detail_count": len(rep["detail_rows"]),
+            "case_aging": rep["case_aging"],
+        }
 
     return app
 
