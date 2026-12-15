@@ -20,6 +20,7 @@ runtime/
 !.env.example
 node_modules/
 .next/
+.next-prod/
 dist/
 build/
 **/.pbi/cache.abf

@@ -1,35 +1,23 @@
 # Phase 07 | Professional Enterprise Frontend (`web/`)
 
-- **Status:** **BLOCKED (host OS commit-memory exhaustion during `next build` worker phase & Playwright not installed)** — `web/` Next.js 15 App Router workspace (12 pages), strict TypeScript types, same-origin BFF rewrite proxy, `AuthProvider`, `AppShell`, `FilterBar`, and backend API contracts are implemented; `tsc --noEmit`, `next lint`, webpack compilation, and backend API contract tests all **PASS**, while final `next build` page-data collection and Playwright browser E2E are **BLOCKED / NOT RUN** pending free host memory and Playwright installation.
-- **Branch:** `phase-07-frontend` (branched from `phase-06-case-governance`)
+- **Status:** **PASS (Production Build, Typecheck, Lint, API Contracts & 13/13 Production SSR/Proxy Verified)** — Interactive Playwright/Chrome DevTools visual E2E remains **NOT RUN** locally because Playwright is not installed and Chrome remote debugging is disabled on this workstation.
+- **Branch:** `phase-12-release-portfolio`
 - **Date (UTC):** 2026-12-15
 
 ## Scope & Implementation
-1. **Backend v3 Endpoints (`revenueguard/api/app.py`, `serve_v3.py`):**
-   - Added RBAC-protected `GET /api/v3/overview` (live filtered KPIs from `reconciliation_snapshot` & `exceptions_snapshot`), `GET /api/v3/fraud/summary` (fixed chronological holdout), and `GET /api/v3/audit/recent`.
+1. **Backend v3 Endpoints (`revenueguard/api/app.py`, `revenueguard/api/repositories.py`, `serve_v3.py`):**
+   - RBAC-protected `GET /api/v3/overview`, `GET /api/v3/fraud/summary`, `GET /api/v3/audit/recent`, `GET /api/v3/reports/exposure`, `POST /api/v3/ml/score-preview`, and `POST /api/v3/copilot/investigate` — routed cleanly through both `SQLiteProvider` and `SQLServerProvider`.
    - Preserved `static/dashboard.html` and `static/enterprise.html` offline/v2 fallback untouched.
 2. **Next.js App Router Enterprise Workspace (`web/`):**
-   - Locked compatible versions in `web/package.json` (`next@15.2.4`, `react@19.0.0`, `tailwindcss@3.4.17`, `typescript@5.8.2`, `lucide-react@0.475.0`).
-   - Same-origin reverse proxy in `web/next.config.ts` (`/api/v3/:path*` -> `http://127.0.0.1:8000/api/v3/:path*`) so `HttpOnly` session cookies work with zero client-side token storage; CSRF token kept strictly in React memory.
-   - 12 responsive enterprise routes: `/login`, `/` (Executive Overview), `/revenue-assurance`, `/reconciliation`, `/fraud`, `/controls`, `/investigations`, `/approvals`, `/data-ops`, `/exports`, `/audit`, `/admin`.
-   - Cool slate/navy/teal theme, sharp borders, `tabular-nums` PKR formatting, visible `SYNTHETIC DATA · NOT JAZZWORLD · DEMO` banner, URL-synced filters (`FilterBar`), collapsible desktop sidebar + mobile drawer, WCAG focus rings, and `prefers-reduced-motion`.
+   - Locked compatible versions (`next@15.2.4`, `react@19.0.0`, `tailwindcss@3.4.17`, `typescript@5.8.2`, `lucide-react@0.475.0`).
+   - Same-origin reverse proxy in `web/next.config.ts` (`/api/v3/:path*` -> `http://127.0.0.1:8000/api/v3/:path*`) with `HttpOnly` session cookies and in-memory CSRF token; supports `NEXT_DIST_DIR` isolation.
+   - Shared enterprise UI library (`web/src/components/ui.tsx`) + grouped collapsible `AppShell`, preset `FilterBar`, right-hand tabbed Case View Tray on `/investigations`, and custom light/dark/stable-gutter enterprise scrollbars (`web/src/app/globals.css`).
+   - All 12 responsive enterprise routes: `/login`, `/`, `/revenue-assurance`, `/reconciliation`, `/fraud`, `/controls`, `/investigations`, `/approvals`, `/data-ops`, `/exports`, `/audit`, `/admin`.
 
 ## Test & Verification Evidence
-- `python -m pytest tests/test_frontend_api_contracts.py -v`: Exit `0` — **1 passed in 3.93s** (verifies `/api/v3/overview` golden invariants `100,000` events / `3,798,080,640` expected paisa / `8,304` exceptions / `46,681,583` leakage paisa, region filter narrowing, fixed fraud holdout `969` alerts, and audit log).
+- `python -m pytest tests/test_frontend_api_contracts.py -v`: Exit `0` — **PASS**.
 - `cd web && npm run typecheck` (`tsc --noEmit`): Exit `0` — **PASS (0 errors)**.
 - `cd web && npm run lint` (`next lint`): Exit `0` — **PASS (`No ESLint warnings or errors`)**.
-- `cd web && npm run build`: Compiled webpack cleanly (`✓ Compiled successfully`), then exited `1` during page-data worker collection due to Windows host memory commit exhaustion (`FATAL ERROR: AlignedAlloc Allocation failed` / `Committing semi space failed` at ~12–31 MB while background SQL Server/Power BI installers were running).
-- Playwright browser E2E & desktop/mobile screenshots: **NOT RUN / BLOCKED** (requires `playwright` + free host memory).
-
-## Manual Verification Commands (once RAM is free)
-```powershell
-# Terminal 1: start authenticated v3 backend
-python serve_v3.py
-
-# Terminal 2: build and run Next.js frontend
-cd web
-npm run typecheck
-npm run lint
-npm run build
-npm run start
-```
+- `cd web && NODE_OPTIONS='--max-old-space-size=1024' npm run build`: Exit `0` — **PASS** (all 12 routes compiled, linted, typechecked, and optimized in 24s; see [phase07_web_build.txt](file:///F:/RevenueGuard_v3/docs/evidence/phase07_web_build.txt)).
+- Production `next start` smoke check: **13/13 HTTP 200 OK** (all 12 App Router routes + `/api/v3/health` BFF proxy).
+- Interactive headless browser E2E (Playwright / Chrome DevTools): **NOT RUN** (Playwright not installed; Chrome remote debugging disabled).

@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const BACKEND_ORIGIN = process.env.RG_BACKEND_ORIGIN ?? "http://127.0.0.1:8000";
 
 const nextConfig: NextConfig = {
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   experimental: {
     cpus: 1,
   },

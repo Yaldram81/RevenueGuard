@@ -129,6 +129,42 @@
         "fn": 209
       },
       "is_probability_calibrated": false
+    },
+    "Hybrid Supervised + Unsupervised Anomaly": {
+      "fixed_threshold": {
+        "n": 27669,
+        "positives": 495,
+        "alerts": 1036,
+        "precision": 0.2722007722007722,
+        "recall": 0.5696969696969697,
+        "f1": 0.3683866753755715,
+        "false_positive_rate": 0.02774711120924413,
+        "average_precision": 0.3156386732552603,
+        "roc_auc": 0.827927616490213,
+        "tp": 282,
+        "fp": 754,
+        "tn": 26420,
+        "fn": 213,
+        "threshold": 1.3230197908225767,
+        "alerts_per_day": 35.72,
+        "lift_vs_prevalence": 15.22
+      },
+      "equal_budget": {
+        "n": 27669,
+        "positives": 495,
+        "alerts": 691,
+        "precision": 0.3675832127351664,
+        "recall": 0.5131313131313131,
+        "f1": 0.42833052276559863,
+        "false_positive_rate": 0.016081548539044675,
+        "average_precision": 0.3156386732552603,
+        "roc_auc": 0.827927616490213,
+        "tp": 254,
+        "fp": 437,
+        "tn": 26737,
+        "fn": 241
+      },
+      "is_probability_calibrated": false
     }
   },
   "shifted_stress_holdout": {
@@ -150,7 +186,24 @@
       "tn": 3173,
       "fn": 69
     },
+    "hybrid_anomaly_frozen_metrics": {
+      "n": 3330,
+      "positives": 103,
+      "alerts": 134,
+      "precision": 0.34328358208955223,
+      "recall": 0.44660194174757284,
+      "f1": 0.3881856540084388,
+      "false_positive_rate": 0.027269910133250697,
+      "average_precision": 0.3660749874101674,
+      "roc_auc": 0.866826021944696,
+      "tp": 46,
+      "fp": 88,
+      "tn": 3139,
+      "fn": 57
+    },
     "unseen_sim_box_burst_recall": 0.0,
+    "unseen_sim_box_burst_iso_recall": 0.4375,
+    "unseen_sim_box_burst_hybrid_recall": 0.3125,
     "drift_report": {
       "status": "OK",
       "feature_psi": {
@@ -167,8 +220,8 @@
     }
   },
   "failure_modes": [
-    "Unseen fraud pattern (sim_box_burst_unseen) exhibits lower recall than seen patterns under frozen threshold.",
+    "Purely supervised models miss unseen fraud patterns (sim_box_burst_unseen); pairing with unsupervised IsolationForest recovers partial unseen detection at higher alert volume.",
     "Chronological history features (prior_customer_events, prior_gap_hours) drift as account tenure grows.",
-    "Supervised models depend on historical labels and cannot be treated as real-world telecom validation."
+    "Synthetic simulator evaluation cannot substitute for real-world telecom CDR validation."
   ]
 }

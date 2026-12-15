@@ -250,6 +250,12 @@ def test_sql_injection_csv_injection_and_provider_guard(sec_app):
     assert sanitize_csv_cell("@SUM(A1:A2)") == "'@SUM(A1:A2)"
     assert sanitize_csv_cell("normal_text") == "normal_text"
 
-    # SQLServerProvider explicitly refuses unverified app mode
-    with pytest.raises(NotImplementedError):
-        SQLServerProvider("Server=localhost;Database=rg;")
+    # SQLServerProvider enforces connection string presence and TLS policy
+    from sqlserver.parity import UnsafeTargetDatabaseError
+
+    with pytest.raises(RuntimeError):
+        SQLServerProvider("")
+    with pytest.raises(UnsafeTargetDatabaseError):
+        SQLServerProvider("Server=prod-sql.internal;Database=rg;Encrypt=no;")
+    provider = SQLServerProvider("Server=localhost;Database=rg;Trusted_Connection=yes;Encrypt=yes;TrustServerCertificate=yes;")
+    assert provider.connection_string.startswith("Server=localhost")

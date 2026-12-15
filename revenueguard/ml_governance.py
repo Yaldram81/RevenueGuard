@@ -14,7 +14,7 @@ import pandas as pd
 import sklearn
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.compose import ColumnTransformer
-from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.ensemble import HistGradientBoostingClassifier, IsolationForest
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, brier_score_loss
 from sklearn.pipeline import Pipeline
@@ -270,13 +270,53 @@ def run_benchmark_and_stress(
         test_scores_map[name] = ts
         thresholds_map[name] = thr
 
-    # 3. Shifted stress holdout + drift report
+    # 3. Leak-free unsupervised IsolationForest anomaly detector trained ONLY on train_mask operational features
+    iso_pipe = Pipeline(
+        [
+            ("scale", StandardScaler()),
+            ("iso", IsolationForest(n_estimators=120, contamination="auto", random_state=seed)),
+        ]
+    )
+    iso_pipe.fit(x[train_mask][NUM])
+    # Negate decision_function so higher score = more anomalous
+    val_iso_scores = -iso_pipe.decision_function(x[val_mask][NUM])
+    test_iso_scores = -iso_pipe.decision_function(test_df[NUM])
+    iso_thr_frozen = float(np.quantile(val_iso_scores, 1 - ALERT_BUDGET))
+
+    # Hybrid supervised + unsupervised anomaly triage score (normalized using validation quantiles only)
+    val_gb = val_scores_map["Gradient Boosting"]
+    val_gb_p95 = max(1e-6, float(np.quantile(val_gb, 0.95)))
+    val_iso_p95 = max(1e-6, float(np.quantile(val_iso_scores, 0.95)))
+    val_hyb = np.maximum(val_gb / val_gb_p95, val_iso_scores / val_iso_p95)
+    test_hyb = np.maximum(test_scores_map["Gradient Boosting"] / val_gb_p95, test_iso_scores / val_iso_p95)
+    hyb_thr_frozen = float(np.quantile(val_hyb, 1 - ALERT_BUDGET))
+
+    hyb_fixed = evaluate(y_test, test_hyb, test_hyb > hyb_thr_frozen)
+    hyb_fixed["threshold"] = hyb_thr_frozen
+    hyb_fixed["alerts_per_day"] = round(hyb_fixed["alerts"] / test_days, 2)
+    hyb_fixed["lift_vs_prevalence"] = round(hyb_fixed["precision"] / max(1e-6, prevalence), 2)
+    hyb_rank = np.argsort(-test_hyb, kind="stable")
+    hyb_pred_eq = np.zeros(len(y_test), dtype=bool)
+    hyb_pred_eq[hyb_rank[:k_budget]] = True
+    models_eval["Hybrid Supervised + Unsupervised Anomaly"] = {
+        "fixed_threshold": hyb_fixed,
+        "equal_budget": evaluate(y_test, test_hyb, hyb_pred_eq),
+        "is_probability_calibrated": False,
+    }
+
+    # 4. Shifted stress holdout + drift report
     shifted = generate_shifted_stress_holdout(n=12000, seed=2026)
     sh_scores = gb.predict_proba(shifted[NUM + CAT])[:, 1]
     sh_thr = thresholds_map["Gradient Boosting"]
     sh_metrics = evaluate(shifted.fraud_label.to_numpy(), sh_scores, sh_scores > sh_thr)
+    sh_iso_scores = -iso_pipe.decision_function(shifted[NUM])
+    sh_hyb_scores = np.maximum(sh_scores / val_gb_p95, sh_iso_scores / val_iso_p95)
+    sh_hyb_metrics = evaluate(shifted.fraud_label.to_numpy(), sh_hyb_scores, sh_hyb_scores > hyb_thr_frozen)
+
     unseen_mask = shifted.fraud_scenario == "sim_box_burst_unseen"
     unseen_recall = float(np.mean((sh_scores > sh_thr)[unseen_mask])) if unseen_mask.any() else 0.0
+    unseen_iso_recall = float(np.mean((sh_iso_scores > iso_thr_frozen)[unseen_mask])) if unseen_mask.any() else 0.0
+    unseen_hyb_recall = float(np.mean((sh_hyb_scores > hyb_thr_frozen)[unseen_mask])) if unseen_mask.any() else 0.0
     drift = compute_drift_report(
         d[val_mask], shifted, val_scores_map["Gradient Boosting"], sh_scores, sh_thr, ALERT_BUDGET
     )
@@ -294,13 +334,16 @@ def run_benchmark_and_stress(
             "n_holdout": len(shifted),
             "prevalence": round(float(shifted.fraud_label.mean()), 5),
             "frozen_threshold_metrics": sh_metrics,
+            "hybrid_anomaly_frozen_metrics": sh_hyb_metrics,
             "unseen_sim_box_burst_recall": round(unseen_recall, 4),
+            "unseen_sim_box_burst_iso_recall": round(unseen_iso_recall, 4),
+            "unseen_sim_box_burst_hybrid_recall": round(unseen_hyb_recall, 4),
             "drift_report": drift,
         },
         "failure_modes": [
-            "Unseen fraud pattern (sim_box_burst_unseen) exhibits lower recall than seen patterns under frozen threshold.",
+            "Purely supervised models miss unseen fraud patterns (sim_box_burst_unseen); pairing with unsupervised IsolationForest recovers partial unseen detection at higher alert volume.",
             "Chronological history features (prior_customer_events, prior_gap_hours) drift as account tenure grows.",
-            "Supervised models depend on historical labels and cannot be treated as real-world telecom validation.",
+            "Synthetic simulator evaluation cannot substitute for real-world telecom CDR validation.",
         ],
     }
 

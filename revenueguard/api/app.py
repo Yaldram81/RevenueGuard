@@ -565,108 +565,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             require_action(principal, "controls:read")
         except PermissionDenied as exc:
             raise HTTPException(status_code=403, detail=str(exc))
-        from revenueguard.database import connect
-
-        where = ["1=1"]
-        args: list[Any] = []
-        if start:
-            where.append("date(event_ts) >= ?")
-            args.append(start)
-        if end:
-            where.append("date(event_ts) <= ?")
-            args.append(end)
-        if region:
-            where.append("region = ?")
-            args.append(region)
-        if product:
-            where.append("product = ?")
-            args.append(product)
-        if channel:
-            where.append("channel = ?")
-            args.append(channel)
-        clause = " AND ".join(where)
-
-        ex_where = ["1=1"]
-        ex_args: list[Any] = []
-        if start:
-            ex_where.append("date(e.event_ts) >= ?")
-            ex_args.append(start)
-        if end:
-            ex_where.append("date(e.event_ts) <= ?")
-            ex_args.append(end)
-        if region:
-            ex_where.append("e.region = ?")
-            ex_args.append(region)
-        if product:
-            ex_where.append("e.product = ?")
-            ex_args.append(product)
-        if channel:
-            ex_where.append("e.channel = ?")
-            ex_args.append(channel)
-        ex_clause = " AND ".join(ex_where)
-
-        with connect(cfg.db_path) as c:
-            cutoff = str(c.execute("SELECT cutoff FROM config").fetchone()[0])
-            totals = c.execute(
-                f"SELECT COUNT(*) AS events, COALESCE(SUM(expected_paisa),0) AS expected_paisa, "
-                f"COALESCE(SUM(primary_billed_paisa),0) AS primary_billed_paisa "
-                f"FROM reconciliation_snapshot WHERE {clause}",
-                args,
-            ).fetchone()
-            fams = [
-                dict(r)
-                for r in c.execute(
-                    f"SELECT x.family, COUNT(*) AS count, COALESCE(SUM(x.exposure_paisa),0) AS exposure_paisa "
-                    f"FROM exceptions_snapshot x JOIN events e ON e.event_id=x.event_id "
-                    f"WHERE {ex_clause} GROUP BY x.family ORDER BY x.family",
-                    ex_args,
-                ).fetchall()
-            ]
-            ctrls = [
-                dict(r)
-                for r in c.execute(
-                    f"SELECT x.control_id, x.control_name, x.family, COUNT(*) AS count, COALESCE(SUM(x.exposure_paisa),0) AS exposure_paisa "
-                    f"FROM exceptions_snapshot x JOIN events e ON e.event_id=x.event_id "
-                    f"WHERE {ex_clause} GROUP BY x.control_id, x.control_name, x.family ORDER BY x.control_id",
-                    ex_args,
-                ).fetchall()
-            ]
-            daily = [
-                dict(r)
-                for r in c.execute(
-                    f"SELECT date(event_ts) AS date, COUNT(*) AS events, COALESCE(SUM(expected_paisa),0) AS expected_paisa, "
-                    f"COALESCE(SUM(primary_billed_paisa),0) AS primary_billed_paisa "
-                    f"FROM reconciliation_snapshot WHERE {clause} GROUP BY date(event_ts) ORDER BY date(event_ts)",
-                    args,
-                ).fetchall()
-            ]
-            regions = [
-                dict(r)
-                for r in c.execute(
-                    f"SELECT e.region, COUNT(*) AS count, COALESCE(SUM(x.exposure_paisa),0) AS exposure_paisa "
-                    f"FROM exceptions_snapshot x JOIN events e ON e.event_id=x.event_id "
-                    f"WHERE {ex_clause} AND x.family='Revenue leakage' GROUP BY e.region ORDER BY exposure_paisa DESC",
-                    ex_args,
-                ).fetchall()
-            ]
-        exc_count = sum(int(f["count"]) for f in fams)
-        leak_paisa = next((int(f["exposure_paisa"]) for f in fams if f["family"] == "Revenue leakage"), 0)
-        exp_paisa = int(totals["expected_paisa"])
-        return {
-            "snapshot_cutoff": cutoff,
-            "synthetic": True,
-            "currency": "PKR",
-            "rated_events": int(totals["events"]),
-            "expected_paisa": exp_paisa,
-            "primary_billed_paisa": int(totals["primary_billed_paisa"]),
-            "exception_count": exc_count,
-            "leakage_paisa": leak_paisa,
-            "leakage_rate": round(leak_paisa / exp_paisa, 6) if exp_paisa > 0 else 0.0,
-            "families": fams,
-            "controls": ctrls,
-            "daily": daily,
-            "leakage_by_region": regions,
-        }
+        return repo.get_overview(start=start, end=end, region=region, product=product, channel=channel)
 
     @app.get("/api/v3/fraud/summary")
     def fraud_summary(principal: Principal = Depends(current_principal)):
@@ -693,13 +592,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             require_action(principal, "controls:read")
         except PermissionDenied as exc:
             raise HTTPException(status_code=403, detail=str(exc))
-        from revenueguard.database import connect
-
-        repo.ensure_v3_migrations()
-        with connect(cfg.db_path) as c:
-            gov = [dict(r) for r in c.execute("SELECT * FROM governance_audit ORDER BY audit_id DESC LIMIT 50").fetchall()]
-            auth = [dict(r) for r in c.execute("SELECT * FROM auth_audit_log ORDER BY audit_id DESC LIMIT 50").fetchall()]
-        return {"governance_audit": gov, "auth_audit": auth}
+        return repo.recent_audit()
 
     # --- Phase 08 ML Registry & Read-Only Scoring ---
     @app.get("/api/v3/ml/registry")

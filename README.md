@@ -19,8 +19,9 @@
 | Partner settlement shortfall (`RA08`) | `PKR 105,828.86` (`700` flags) |
 | SQL control exceptions | `8,304` across `8,103` distinct events |
 | Operational Hybrid fraud alerts (holdout) | `969` (`27,669` test events, `495` planted positives) |
-| **SQL Server 2025 row-level parity** | **PASS** — `0` diffs across `100,000` recon rows & `8,304` exceptions |
+| **SQL Server 2025 parity & v3 CRUD** | **PASS** — `0` diffs across `100,000` recon rows & `8,304` exceptions + full FastAPI v3 CRUD & triggers |
 | **Native Power BI Desktop `.pbip` DAX QA** | **PASS** — exact match + `RA01` filter denominator invariance |
+| **Full Automated Test Suite** | **PASS** — `48/48` pytest (including live SQL Server 2025), `tsc`, `next lint`, `next build`, `13/13` prod SSR/proxy, `0` secret findings |
 
 **Do not sum exposure families together.** Each family measures a distinct financial concept that can overlap.
 
@@ -55,8 +56,8 @@ flowchart LR
 - [10 Technical Interview Q&As](docs/release/interview_qa.md)
 - [Architecture](docs/implementation/architecture.md) · [Baseline Audit](docs/implementation/baseline.md) · [SQL Server 2025 Parity](docs/implementation/phase-01.md) · [Power BI Native Pack](docs/implementation/phase-02.md) · [RBAC & Threat Model](docs/implementation/phase-05.md) · [ML Governance](docs/implementation/phase-08.md)
 
-## Explicit Exclusions & Known Limitations
-- **Synthetic data only:** Not validated on real telecom CDRs, real billing systems, or real fraud labels.
-- **SQLite demo runtime:** Full mutable app CRUD runs on SQLite (`SQLServerProvider` is explicitly gated pending workflow-schema SQL Server CRUD tests; SQL Server 2025 parity covers all immutable source tables, reconciliation views, and reporting procedures).
-- **Frontend build & E2E (`web/`):** `tsc --noEmit`, `next lint`, webpack compilation, and backend API contract tests pass; `next build` worker finalization hit local Windows RAM pressure and Playwright E2E is **NOT RUN**.
-- **Excluded external services:** Docker Compose (omitted per user preference), SSRS/SSIS/Oracle, live external LLM providers, remote GitHub Actions execution, and 1M-event benchmarks were **NOT RUN**.
+## Explicit Scope Boundaries
+- **Synthetic data only:** Independent portfolio project; not validated on real telecom CDRs, live billing systems, or real fraud labels.
+- **Database modes:** Supports both runnable SQLite demo mode and live-verified **SQL Server 2025** enterprise mode (`RG_DB_PROVIDER=sqlserver`, `001`–`004` migrations, RBAC, maker-checker, and `INSTEAD OF UPDATE, DELETE` append-only triggers). Local DB triggers cannot prevent direct storage/SA tampering by a privileged host DBA.
+- **Frontend verification (`web/`):** `tsc --noEmit`, `next lint`, production `next build`, API contracts, and `13/13` production `next start` SSR/proxy checks all **PASS**; automated Playwright/Chrome DevTools visual E2E is **NOT RUN** locally (Playwright not installed / Chrome remote debugging disabled).
+- **Out-of-scope external services:** Docker Compose (omitted per user preference), SSRS/SSIS/Oracle, live paid external LLM APIs, and 1M-event benchmarks (7.4 GB RAM workstation).
