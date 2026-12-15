@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import json
 from pathlib import Path
 import sqlite3
 from typing import Any, Protocol
@@ -9,6 +10,7 @@ import uuid
 
 from enterprise.gate import checks as gate_checks, initialize as gate_init
 from enterprise.report import brief as build_brief
+from revenueguard.api.governance import ensure_governance_schema
 from revenueguard.api.rbac import VALID_ROLES
 from revenueguard.api.security import (
     Principal,
@@ -100,6 +102,7 @@ class SQLiteProvider:
                 c.execute("ALTER TABLE posting_proposals ADD COLUMN maker_user_id TEXT")
             if "checker_user_id" not in cols:
                 c.execute("ALTER TABLE posting_proposals ADD COLUMN checker_user_id TEXT")
+            ensure_governance_schema(c)
 
     def check_ready(self) -> dict[str, Any]:
         if not self.db_path.exists():
@@ -359,7 +362,9 @@ class SQLiteProvider:
             )
             return dict(c.execute("SELECT * FROM posting_proposals WHERE id = ?", (pid,)).fetchone())
 
-    def decide_proposal(self, pid: str, approve: bool, note: str, principal: Principal) -> dict[str, Any]:
+    def decide_proposal(
+        self, pid: str, approve: bool, note: str, principal: Principal, request_id: str = "system"
+    ) -> dict[str, Any]:
         self.ensure_v3_migrations()
         clean_note = note.strip()
         if len(clean_note) < 5:
@@ -379,12 +384,61 @@ class SQLiteProvider:
             errors = gate_checks(c, dict(row), pid) if approve else []
             status = "Blocked" if errors else ("Approved" if approve else "Rejected")
             full_note = clean_note + ("; " + "; ".join(errors) if errors else "")
-            c.execute(
-                "UPDATE posting_proposals SET checker=?, checker_user_id=?, status=?, decided_at=?, decision_note=? WHERE id=?",
-                (principal.username, principal.user_id, status, now, full_note, pid),
-            )
+            before = {"status": row["status"], "checker": row["checker"], "checker_user_id": row["checker_user_id"]}
+            try:
+                c.execute(
+                    "UPDATE posting_proposals SET checker=?, checker_user_id=?, status=?, decided_at=?, decision_note=? WHERE id=?",
+                    (principal.username, principal.user_id, status, now, full_note, pid),
+                )
+                if status == "Approved":
+                    cutoff = str(c.execute("SELECT cutoff FROM config").fetchone()[0])
+                    corr_id = f"corr-{uuid.uuid4().hex[:12]}"
+                    c.execute(
+                        """
+                        INSERT INTO simulated_correction_ledger (
+                            correction_id, proposal_id, event_id, kind, amount_paisa,
+                            maker_user_id, checker_user_id, snapshot_cutoff, created_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            corr_id,
+                            pid,
+                            row["event_id"],
+                            row["kind"],
+                            row["amount_paisa"],
+                            row["maker_user_id"] or row["maker"],
+                            principal.user_id,
+                            cutoff,
+                            now,
+                        ),
+                    )
+            except sqlite3.IntegrityError:
+                status = "Blocked"
+                full_note = clean_note + "; PG06 concurrent approved proposal conflict"
+                c.execute(
+                    "UPDATE posting_proposals SET checker=?, checker_user_id=?, status=?, decided_at=?, decision_note=? WHERE id=?",
+                    (principal.username, principal.user_id, status, now, full_note, pid),
+                )
             c.execute(
                 "INSERT INTO posting_audit(proposal_id, actor, status, note, at) VALUES (?, ?, ?, ?, ?)",
                 (pid, f"{principal.username} ({principal.user_id})", status, full_note, now),
+            )
+            c.execute(
+                """
+                INSERT INTO governance_audit (
+                    request_id, entity_type, entity_id, action, actor_user_id, actor_username,
+                    before_json, after_json, created_at
+                ) VALUES (?, 'proposal', ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    request_id,
+                    pid,
+                    f"PROPOSAL_{status.upper()}",
+                    principal.user_id,
+                    principal.username,
+                    json.dumps(before),
+                    json.dumps({"status": status, "note": full_note}),
+                    now,
+                ),
             )
             return dict(c.execute("SELECT * FROM posting_proposals WHERE id = ?", (pid,)).fetchone())

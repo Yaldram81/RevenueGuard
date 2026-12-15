@@ -12,6 +12,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from revenueguard.api.governance import (
+    build_governance_brief,
+    get_governance_case,
+    get_governance_reporting,
+    handle_duplicate_exception_recurrence,
+    transition_governance_case,
+)
 from revenueguard.api.rbac import PermissionDenied, require_action, require_case_update_access
 from revenueguard.api.repositories import SQLServerProvider, SQLiteProvider
 from revenueguard.api.security import LoginRateLimiter, Principal, sanitize_csv_cell
@@ -69,6 +76,18 @@ class ProposalCreateRequest(StrictModel):
 class ProposalDecisionRequest(StrictModel):
     approve: bool
     note: str = Field(min_length=5, max_length=500)
+
+
+class GovernanceTransitionRequest(StrictModel):
+    workflow_state: Literal["open", "assigned_investigating", "pending_review", "resolved", "false_positive", "reopened"]
+    owner_username: str = Field(default="", max_length=80)
+    priority: Literal["Critical", "High", "Medium", "Low"] = "Medium"
+    reason_code: str = Field(default="", max_length=40)
+    disposition: str = Field(default="OPEN", max_length=40)
+    root_cause_hypothesis: str = Field(default="", max_length=500)
+    verified_finding: str = Field(default="", max_length=500)
+    note: str = Field(min_length=5, max_length=500)
+    version: int = Field(ge=0)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -303,16 +322,116 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=422, detail=str(exc))
 
     @app.post("/api/v3/posting-proposals/{pid}/decision")
-    def decide(pid: str, body: ProposalDecisionRequest, principal: Principal = Depends(current_principal)):
+    def decide(pid: str, body: ProposalDecisionRequest, request: Request, principal: Principal = Depends(current_principal)):
         try:
             require_action(principal, "proposals:decide")
-            return repo.decide_proposal(pid, body.approve, body.note, principal)
+            req_id = getattr(request.state, "request_id", "unknown")
+            return repo.decide_proposal(pid, body.approve, body.note, principal, request_id=req_id)
         except (PermissionDenied, PermissionError) as exc:
             raise HTTPException(status_code=403, detail=str(exc))
         except LookupError as exc:
             raise HTTPException(status_code=404, detail=str(exc))
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc))
+
+    # --- Phase 06 Governance Routes ---
+    @app.get("/api/v3/governance/cases/{case_id}")
+    def gov_case_detail(case_id: str, principal: Principal = Depends(current_principal)):
+        try:
+            require_action(principal, "cases:read")
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        d = get_governance_case(cfg.db_path, case_id)
+        if d is None:
+            raise HTTPException(status_code=404, detail="Case not found")
+        return d
+
+    @app.patch("/api/v3/governance/cases/{case_id}")
+    def gov_case_transition(
+        case_id: str,
+        body: GovernanceTransitionRequest,
+        request: Request,
+        principal: Principal = Depends(current_principal),
+    ):
+        row = repo.get_case_row(case_id)
+        if row is None:
+            raise HTTPException(status_code=404, detail="Case not found")
+        try:
+            require_case_update_access(principal, row, body.owner_username)
+            req_id = getattr(request.state, "request_id", "unknown")
+            return transition_governance_case(
+                cfg.db_path,
+                case_id,
+                workflow_state=body.workflow_state,
+                owner_username=body.owner_username,
+                priority=body.priority,
+                reason_code=body.reason_code,
+                disposition=body.disposition,
+                root_cause_hypothesis=body.root_cause_hypothesis,
+                verified_finding=body.verified_finding,
+                note=body.note,
+                version=body.version,
+                principal=principal,
+                request_id=req_id,
+            )
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+        except RuntimeError as exc:
+            if str(exc) == "VERSION_CONFLICT":
+                raise HTTPException(status_code=409, detail="Case changed; reload and retry")
+            raise
+
+    @app.get("/api/v3/governance/cases/{case_id}/brief", response_class=PlainTextResponse)
+    def gov_case_brief(case_id: str, principal: Principal = Depends(current_principal)):
+        try:
+            require_action(principal, "cases:brief")
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        d = get_governance_case(cfg.db_path, case_id)
+        if d is None:
+            raise HTTPException(status_code=404, detail="Case not found")
+        return build_governance_brief(d)
+
+    @app.get("/api/v3/governance/cases/{case_id}/audit-export")
+    def gov_case_audit_export(case_id: str, principal: Principal = Depends(current_principal)):
+        try:
+            require_action(principal, "exports:read")
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        d = get_governance_case(cfg.db_path, case_id)
+        if d is None:
+            raise HTTPException(status_code=404, detail="Case not found")
+        return {
+            "case_id": case_id,
+            "snapshot_cutoff": d["snapshot_cutoff"],
+            "control_version": d["governance"]["control_version"],
+            "evidence_snapshot": d["governance"]["evidence_snapshot"],
+            "simulated_corrections": d["simulated_corrections"],
+            "audit": d["audit"],
+        }
+
+    @app.post("/api/v3/governance/cases/{case_id}/recurrence")
+    def gov_case_recurrence(case_id: str, request: Request, principal: Principal = Depends(current_principal)):
+        try:
+            require_action(principal, "cases:assign")
+            req_id = getattr(request.state, "request_id", "unknown")
+            return handle_duplicate_exception_recurrence(cfg.db_path, case_id, principal, req_id)
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+
+    @app.get("/api/v3/governance/reporting/summary")
+    def gov_reporting_summary(principal: Principal = Depends(current_principal)):
+        try:
+            require_action(principal, "controls:read")
+        except PermissionDenied as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        return get_governance_reporting(cfg.db_path)
 
     # --- Safe CSV / JSON Exports ---
     @app.get("/api/v3/export/{name}")
